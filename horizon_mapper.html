@@ -1,18 +1,19 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#090d16">
+    <meta name="theme-color" content="#050811">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
     <link rel="manifest" href="./manifest.json">
     <title>Horizon Mapper — Simple Sky Planner</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 
     <script>
         tailwind.config = {
@@ -21,73 +22,39 @@
                 extend: {
                     fontFamily: {
                         sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        astro: {
-                            bg: '#06080f',
-                            card: '#0f1626',
-                            border: '#1e293b',
-                            accent: '#ef4444',
-                            cyan: '#38bdf8',
-                        }
+                        mono: ['JetBrains Mono', 'monospace']
                     }
                 }
             }
-        }
+        };
     </script>
+    <link rel="stylesheet" href="./css/styles.css">
     <style>
         html, body {
             overscroll-behavior: none;
             touch-action: manipulation;
-            background-color: #06080f;
+            background-color: #050811;
             color: #f8fafc;
             user-select: none;
             -webkit-user-select: none;
-        }
-        @keyframes pulse-ring {
-            0% { transform: scale(0.95); opacity: 0.8; }
-            50% { transform: scale(1.05); opacity: 0.4; }
-            100% { transform: scale(0.95); opacity: 0.8; }
-        }
-        .reticle-pulse {
-            animation: pulse-ring 3s infinite ease-in-out;
-        }
-        input[type=range] {
-            -webkit-appearance: none;
-            background: transparent;
-        }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            height: 20px;
-            width: 20px;
-            border-radius: 50%;
-            background: #ef4444;
-            cursor: pointer;
-            margin-top: -7px;
-            box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
-        }
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 6px;
-            cursor: pointer;
-            background: #1e293b;
-            border-radius: 3px;
+            overflow: hidden;
+            height: 100dvh;
         }
     </style>
 </head>
-<body class="h-[100dvh] w-screen overflow-hidden flex flex-col font-sans bg-astro-bg text-slate-100">
+<body class="h-[100dvh] w-screen overflow-hidden flex flex-col font-sans bg-[#050811] text-slate-100">
 
-    <!-- TOP BAR -->
-    <header class="z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+    <!-- TOP BAR MATCHING MAIN APP AESTHETIC -->
+    <header class="z-30 ssp-header px-3 py-2 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 min-w-0">
-            <a href="./index.html" class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 shrink-0" title="Back to Simple Sky Planner">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            <a href="./index.html" class="h-8 px-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 flex items-center gap-1 text-xs font-semibold text-slate-100 shrink-0 transition active:scale-95">
+                <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/>
                 </svg>
+                <span data-hm-i18n="hm_back">Plan</span>
             </a>
             <div class="min-w-0">
-                <h1 class="text-sm font-bold tracking-tight text-slate-100 leading-none truncate">Horizon Mapper</h1>
+                <h1 class="text-sm font-bold tracking-tight text-white leading-none truncate" data-hm-i18n="hm_title">Mapeador de Horizonte</h1>
                 <span id="status-badge" class="text-[10px] font-mono text-emerald-400 flex items-center gap-1 mt-0.5 truncate">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
                     Starting...
@@ -95,25 +62,29 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btn-lock-compass" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95">
-                Lock
+        <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-toggle-red" class="h-8 px-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-mono font-bold text-rose-400 flex items-center gap-0.5 transition active:scale-95" title="Red night mode">
+                <span>☾</span><span>R</span>
             </button>
-            <button id="btn-toggle-sim" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95">
+            <button id="btn-lock-compass" class="h-8 px-2.5 rounded-xl text-[11px] font-semibold bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 transition active:scale-95" data-hm-i18n="hm_lock">
+                Fijar
+            </button>
+            <button id="btn-toggle-sim" class="h-8 px-2.5 rounded-xl text-[11px] font-semibold bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 transition active:scale-95" data-hm-i18n="hm_sim">
                 Sim
             </button>
-            <button id="btn-open-map" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-950/50 flex items-center gap-1.5 transition active:scale-95">
-                <span>Map (<span id="point-count-badge">0</span>)</span>
+            <button id="btn-open-map" class="h-8 px-2.5 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40 flex items-center gap-1 transition active:scale-95">
+                <span data-hm-i18n="hm_map_btn">Mapa</span>
+                <span class="font-mono">(<span id="point-count-badge">0</span>)</span>
             </button>
         </div>
     </header>
 
     <!-- AR VIEWPORT -->
-    <main id="ar-viewport" class="relative flex-1 w-full overflow-hidden bg-slate-950">
+    <main id="ar-viewport" class="relative flex-1 w-full overflow-hidden bg-[#050811]">
         <video id="camera-video" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
 
-        <div id="sim-backdrop" class="hidden absolute inset-0 bg-gradient-to-b from-[#040711] via-[#0c1428] to-[#1a1016]">
-            <div class="absolute inset-0 opacity-40" style="background-image: radial-gradient(white 1px, transparent 0); background-size: 40px 40px;"></div>
+        <div id="sim-backdrop" class="hidden absolute inset-0 bg-gradient-to-b from-[#040711] via-[#0c1428] to-[#131123]">
+            <div class="absolute inset-0 opacity-45" style="background-image: radial-gradient(rgba(186,230,253,0.9) 1px, transparent 0); background-size: 38px 38px;"></div>
         </div>
 
         <canvas id="ar-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
@@ -121,13 +92,13 @@
         <!-- CENTER RETICLE -->
         <div class="absolute inset-0 pointer-events-none z-20 flex items-center justify-center">
             <div class="relative flex items-center justify-center">
-                <div class="w-16 h-16 rounded-full border border-red-500/60 reticle-pulse"></div>
-                <div class="absolute w-6 h-[1.5px] bg-red-500"></div>
-                <div class="absolute h-6 w-[1.5px] bg-red-500"></div>
+                <div class="w-16 h-16 rounded-full border border-sky-400/70 reticle-pulse shadow-[0_0_20px_rgba(56,189,248,0.2)]"></div>
+                <div class="absolute w-6 h-[1.5px] bg-rose-400"></div>
+                <div class="absolute h-6 w-[1.5px] bg-rose-400"></div>
                 <div class="absolute w-1.5 h-1.5 rounded-full bg-white shadow"></div>
 
-                <div class="absolute top-10 whitespace-nowrap bg-slate-950/85 backdrop-blur-sm border border-red-500/40 rounded-lg px-2.5 py-1 text-center shadow-xl">
-                    <div class="font-mono text-xs font-bold text-red-400">
+                <div class="absolute top-11 whitespace-nowrap bg-[#070d1d]/90 backdrop-blur-md border border-sky-400/35 rounded-xl px-3 py-1.5 text-center shadow-2xl">
+                    <div class="font-mono text-xs font-bold text-rose-400">
                         AZ <span id="hud-az">000.0</span>° <span id="hud-cardinal" class="text-slate-300">(N)</span>
                     </div>
                     <div class="font-mono text-xs font-bold text-sky-400">
@@ -138,28 +109,26 @@
         </div>
 
         <!-- SENSOR BANNER -->
-        <div id="alert-banner" class="hidden absolute top-3 left-3 right-3 z-30 bg-amber-950/90 backdrop-blur-md border border-amber-500/50 rounded-xl p-3 text-xs text-amber-100 shadow-xl flex items-start justify-between gap-2">
+        <div id="alert-banner" class="hidden absolute top-3 left-3 right-3 z-30 bg-[#1a1625]/92 backdrop-blur-md border border-amber-500/45 rounded-2xl p-3 text-xs text-amber-100 shadow-2xl flex items-start justify-between gap-2">
             <div class="flex-1">
-                <p id="alert-banner-title" class="font-semibold text-amber-300">Simulation Mode Active</p>
-                <p id="alert-banner-desc" class="mt-0.5 text-amber-100/90 leading-relaxed">
-                    Camera or sensors unavailable. Drag the view or use the controls below.
-                </p>
+                <p id="alert-banner-title" class="font-bold text-amber-300" data-hm-i18n="hm_alert_title">Modo simulación activo</p>
+                <p id="alert-banner-desc" class="mt-0.5 text-amber-100/90 leading-relaxed"></p>
             </div>
-            <button id="btn-retry-sensors" class="shrink-0 px-2.5 py-1.5 bg-amber-500 text-slate-950 font-semibold rounded-lg text-xs">
-                Enable
+            <button id="btn-retry-sensors" class="shrink-0 px-2.5 py-1.5 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs" data-hm-i18n="hm_enable_btn">
+                Activar
             </button>
         </div>
 
         <!-- COMPASS OFFSET DRAWER -->
-        <div id="offset-drawer" class="hidden absolute bottom-3 left-3 right-3 z-30 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-2xl p-3.5 shadow-2xl">
+        <div id="offset-drawer" class="hidden absolute bottom-3 left-3 right-3 z-30 bg-[#0b1120]/95 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3.5 shadow-2xl">
             <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-slate-200">Compass Offset (Magnetic deviation)</span>
-                <button id="btn-close-offset" class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">Done</button>
+                <span class="text-xs font-semibold text-slate-200" data-hm-i18n="hm_offset_title">Ajuste de brújula</span>
+                <button id="btn-close-offset" class="text-xs text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800" data-hm-i18n="hm_done">Listo</button>
             </div>
             <div class="flex items-center gap-3">
                 <button id="btn-offset-minus" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 font-mono font-bold text-lg">-1°</button>
                 <div class="flex-1 text-center">
-                    <span class="font-mono text-base font-bold text-red-400" id="offset-value-display">0°</span>
+                    <span class="font-mono text-base font-bold text-rose-400" id="offset-value-display">0°</span>
                     <input id="offset-slider" type="range" min="-45" max="45" value="0" class="w-full mt-1">
                 </div>
                 <button id="btn-offset-plus" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 font-mono font-bold text-lg">+1°</button>
@@ -167,22 +136,22 @@
         </div>
 
         <!-- SIMULATOR CONTROLS -->
-        <div id="sim-controls" class="hidden absolute bottom-3 left-3 right-3 z-20 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3 shadow-xl">
-            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
-                <span>Orientation Simulator (or drag the backdrop)</span>
-                <button id="btn-load-demo" class="text-sky-400 hover:underline font-medium">Load sample terrace</button>
+        <div id="sim-controls" class="hidden absolute bottom-3 left-3 right-3 z-20 bg-[#0b1120]/92 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3 shadow-2xl">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+                <span data-hm-i18n="hm_sim_hint">Simulador (o arrastra la vista)</span>
+                <button id="btn-load-demo" class="text-sky-400 hover:underline font-semibold" data-hm-i18n="hm_load_demo">Cargar terraza ejemplo</button>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <div class="flex justify-between text-xs font-mono mb-1">
-                        <span class="text-slate-400">Azimuth</span>
-                        <span id="sim-az-val" class="text-red-400 font-bold">180°</span>
+                        <span class="text-slate-400" data-hm-i18n="hm_azimuth">Acimut</span>
+                        <span id="sim-az-val" class="text-rose-400 font-bold">180°</span>
                     </div>
                     <input id="sim-az-slider" type="range" min="0" max="359" value="180" class="w-full">
                 </div>
                 <div>
                     <div class="flex justify-between text-xs font-mono mb-1">
-                        <span class="text-slate-400">Altitude</span>
+                        <span class="text-slate-400" data-hm-i18n="hm_altitude">Altitud</span>
                         <span id="sim-alt-val" class="text-sky-400 font-bold">15°</span>
                     </div>
                     <input id="sim-alt-slider" type="range" min="-15" max="85" value="15" class="w-full">
@@ -191,79 +160,80 @@
         </div>
     </main>
 
-    <!-- BOTTOM BAR -->
-    <footer class="z-30 bg-slate-950 border-t border-slate-800/90 px-4 py-3 shrink-0">
+    <!-- BOTTOM ACTION BAR -->
+    <footer class="z-30 bg-[#060a14]/95 border-t border-slate-800/90 px-4 py-3 shrink-0 backdrop-blur-md">
         <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
-            <button id="btn-open-offset" class="flex flex-col items-center justify-center px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition active:scale-95">
-                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button id="btn-open-offset" class="flex flex-col items-center justify-center px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 transition active:scale-95">
+                <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
                 </svg>
-                <span class="text-[10px] mt-0.5 font-medium">Compass</span>
+                <span class="text-[10px] mt-0.5 font-medium" data-hm-i18n="hm_compass_btn">Brújula</span>
             </button>
 
-            <button id="btn-capture-point" class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-bold text-base shadow-lg shadow-red-950/60 border border-red-400/30 flex items-center justify-center gap-2 transition active:scale-95">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button id="btn-capture-point" class="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-red-600 to-rose-500 hover:from-red-500 hover:to-rose-400 text-white font-bold text-sm sm:text-base shadow-lg shadow-red-950/60 border border-red-400/35 flex items-center justify-center gap-1.5 transition active:scale-95">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
                 </svg>
-                <span>Capture Point</span>
+                <span data-hm-i18n="hm_capture_btn">Capturar punto</span>
             </button>
 
-            <button id="btn-undo-point" class="flex flex-col items-center justify-center px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition active:scale-95 disabled:opacity-40">
-                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button id="btn-capture-ceiling" class="flex flex-col items-center justify-center px-2.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 transition active:scale-95">
+                <span class="text-sm leading-none">🏠</span>
+                <span id="hm-ceiling-label" class="text-[10px] mt-0.5 font-medium" data-hm-i18n="hm_ceiling_btn">Techo</span>
+            </button>
+
+            <button id="btn-undo-point" class="flex flex-col items-center justify-center px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 transition active:scale-95 disabled:opacity-40">
+                <svg class="w-5 h-5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
                 </svg>
-                <span class="text-[10px] mt-0.5 font-medium">Undo</span>
+                <span class="text-[10px] mt-0.5 font-medium" data-hm-i18n="hm_undo_btn">Deshacer</span>
             </button>
         </div>
     </footer>
 
     <!-- MAP & EXPORT MODAL -->
-    <div id="map-modal" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-lg flex flex-col">
+    <div id="map-modal" class="hidden fixed inset-0 z-50 bg-[#050811]/95 backdrop-blur-lg flex flex-col">
         <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between shrink-0">
             <div>
-                <h2 class="text-base font-bold text-white">Horizon Profile & Export</h2>
-                <p class="text-xs text-slate-400">360° zenith view</p>
+                <h2 class="text-base font-bold text-white" data-hm-i18n="hm_modal_title">Perfil de Horizonte</h2>
+                <p class="text-xs text-slate-400" data-hm-i18n="hm_modal_sub">Vista cenital 360°</p>
             </div>
-            <button id="btn-close-map" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-            </button>
+            <button id="btn-close-map" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200">✕</button>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 space-y-5 max-w-2xl mx-auto w-full">
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col items-center">
+        <div class="flex-1 overflow-y-auto p-4 space-y-4 max-w-xl mx-auto w-full">
+            <div class="ssp-card rounded-2xl p-4 flex flex-col items-center">
                 <div class="w-full flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Polar Projection</span>
-                    <span id="sky-visibility-stat" class="text-xs font-mono font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-                        Clear sky: 100%
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400" data-hm-i18n="hm_polar_label">Proyección polar</span>
+                    <span id="sky-visibility-stat" class="text-xs font-mono font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 rounded-full">
+                        100%
                     </span>
                 </div>
-                <div class="relative w-full max-w-[300px] aspect-square my-2">
+                <div class="relative w-full max-w-[290px] aspect-square my-1">
                     <canvas id="polar-canvas" class="w-full h-full"></canvas>
                 </div>
             </div>
 
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="ssp-card rounded-2xl p-4 space-y-2.5">
                 <button id="btn-use-in-planner" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95">
-                    <span>Use in Planner</span>
+                    <span data-hm-i18n="hm_use_planner">Guardar y volver al Plan</span>
                 </button>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                    <button id="btn-download-txt" class="py-3 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
-                        <span>Download horizon.txt</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button id="btn-download-txt" class="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs flex items-center justify-center gap-2 transition active:scale-95">
+                        <span data-hm-i18n="hm_download_txt">Descargar horizon.txt</span>
                     </button>
-                    <button id="btn-copy-data" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
-                        <span>Copy coordinates</span>
+                    <button id="btn-copy-data" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 transition active:scale-95">
+                        <span data-hm-i18n="hm_copy_coords">Copiar coordenadas</span>
                     </button>
                 </div>
             </div>
 
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+            <div class="ssp-card rounded-2xl p-4">
                 <div class="flex items-center justify-between mb-3">
-                    <h3 class="text-sm font-semibold text-white">Recorded Points (<span id="table-point-count">0</span>)</h3>
-                    <button id="btn-clear-all" class="text-xs text-red-400 hover:text-red-300 font-medium px-2.5 py-1 rounded-lg bg-red-950/40 border border-red-500/20">
-                        Clear all
+                    <h3 class="text-sm font-semibold text-white"><span data-hm-i18n="hm_recorded">Puntos guardados</span> (<span id="table-point-count">0</span>)</h3>
+                    <button id="btn-clear-all" class="text-xs text-rose-400 hover:text-rose-300 font-medium px-2.5 py-1 rounded-lg bg-rose-950/40 border border-rose-500/25" data-hm-i18n="hm_clear_all">
+                        Borrar todo
                     </button>
                 </div>
 
@@ -271,10 +241,10 @@
                     <table class="w-full text-left border-collapse text-xs font-mono">
                         <thead class="bg-slate-950 text-slate-400 sticky top-0">
                             <tr>
-                                <th class="py-2 px-3">Azimuth (°)</th>
-                                <th class="py-2 px-3">Altitude (°)</th>
-                                <th class="py-2 px-3">Bearing</th>
-                                <th class="py-2 px-3 text-right">Action</th>
+                                <th class="py-2 px-3" data-hm-i18n="hm_th_az">Acimut (°)</th>
+                                <th class="py-2 px-3" data-hm-i18n="hm_th_alt">Altitud (°)</th>
+                                <th class="py-2 px-3" data-hm-i18n="hm_th_dir">Rumbo</th>
+                                <th class="py-2 px-3 text-right" data-hm-i18n="hm_th_act">Acción</th>
                             </tr>
                         </thead>
                         <tbody id="points-table-body" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
@@ -289,8 +259,13 @@
         <span id="toast-msg">Point saved</span>
     </div>
 
+    <script defer src="./js/i18n.js"></script>
     <script>
         const state = {
+            lang: localStorage.getItem('dp_lang') || 'es',
+            themeMode: localStorage.getItem('dp_theme_mode') || (localStorage.getItem('dp_red_night') === 'true' ? 'red' : 'dark'),
+            activeProfileName: localStorage.getItem('dp_active_horizon_name') || '',
+            ceilingAlt: parseFloat(localStorage.getItem('dp_active_ceiling_alt')) || 90,
             points: [],
             currentAz: 180,
             currentAlt: 15,
@@ -304,7 +279,7 @@
             hasSensorData: false,
             cameraActive: false,
             fovHorizontal: 60,
-            fovVertical: 45,
+            fovVertical: 45
         };
 
         const STORAGE_KEY = 'horizon_mapper_points_v1';
@@ -336,8 +311,34 @@
             tablePointCount: document.getElementById('table-point-count'),
             skyVisibilityStat: document.getElementById('sky-visibility-stat'),
             toast: document.getElementById('toast'),
-            toastMsg: document.getElementById('toast-msg'),
+            toastMsg: document.getElementById('toast-msg')
         };
+
+        function t(key, vars) {
+            return window.SSP && window.SSP.t ? window.SSP.t(key, state.lang, vars) : key;
+        }
+
+        function applyTranslations() {
+            document.documentElement.lang = state.lang;
+            if (!state.activeProfileName) state.activeProfileName = t('hor_profile_default');
+            document.querySelectorAll('[data-hm-i18n]').forEach((el) => {
+                const key = el.getAttribute('data-hm-i18n');
+                el.textContent = key === 'hm_use_planner'
+                    ? t(key, { name: state.activeProfileName })
+                    : t(key);
+            });
+            const lockBtn = document.getElementById('btn-lock-compass');
+            lockBtn.textContent = state.compassLocked ? t('hm_locked') : t('hm_lock');
+            updateStatusBadge();
+        }
+
+        function applyRedNight(enabled) {
+            state.themeMode = enabled ? 'red' : 'dark';
+            document.documentElement.classList.add('dark');
+            document.documentElement.classList.toggle('red-night', enabled);
+            const btn = document.getElementById('btn-toggle-red');
+            if (btn) btn.classList.toggle('ssp-red-active', enabled);
+        }
 
         function normalizeAzimuth(deg) {
             return ((deg % 360) + 360) % 360;
@@ -359,7 +360,9 @@
         }
 
         function getCardinalDirection(az) {
-            const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+            const dirs = state.lang === 'es'
+                ? ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO']
+                : ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
             const index = Math.round(normalizeAzimuth(az) / 22.5) % 16;
             return dirs[index];
         }
@@ -373,9 +376,7 @@
         }
 
         function savePoints() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.points));
-            } catch (e) {}
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.points)); } catch (e) {}
             updatePointCounters();
         }
 
@@ -398,7 +399,7 @@
 
         async function initCamera() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                enableSimulationMode('Camera unavailable in this browser or without HTTPS.');
+                enableSimulationMode(t('hm_alert_no_cam'));
                 return;
             }
             try {
@@ -415,7 +416,7 @@
                 state.cameraActive = false;
                 dom.video.classList.add('hidden');
                 dom.simBackdrop.classList.remove('hidden');
-                enableSimulationMode('No camera access. Using simulated view.');
+                enableSimulationMode(t('hm_alert_denied'));
             }
         }
 
@@ -456,7 +457,7 @@
             }
             setTimeout(() => {
                 if (!state.hasSensorData && !state.isSimMode) {
-                    enableSimulationMode('No orientation sensors detected. Simulator mode active.');
+                    enableSimulationMode(t('hm_alert_no_sensors'));
                 }
             }, 1800);
         }
@@ -484,16 +485,16 @@
 
         function updateStatusBadge() {
             if (state.compassLocked) {
-                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-400 inline-block"></span> Compass locked`;
-                dom.statusBadge.className = 'text-[10px] font-mono text-red-400 flex items-center gap-1 mt-0.5 truncate';
+                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400 inline-block"></span> ${t('hm_status_locked')}`;
+                dom.statusBadge.className = 'text-[10px] font-mono text-rose-400 flex items-center gap-1 mt-0.5 truncate';
             } else if (state.isSimMode) {
-                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span> Simulator mode`;
+                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span> ${t('hm_status_sim')}`;
                 dom.statusBadge.className = 'text-[10px] font-mono text-amber-400 flex items-center gap-1 mt-0.5 truncate';
             } else if (state.hasSensorData && state.cameraActive) {
-                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span> AR stabilized`;
+                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span> ${t('hm_status_ar')}`;
                 dom.statusBadge.className = 'text-[10px] font-mono text-emerald-400 flex items-center gap-1 mt-0.5 truncate';
             } else {
-                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400 inline-block"></span> Sensors active`;
+                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400 inline-block"></span> ${t('hm_status_sensors')}`;
                 dom.statusBadge.className = 'text-[10px] font-mono text-sky-400 flex items-center gap-1 mt-0.5 truncate';
             }
         }
@@ -503,7 +504,7 @@
             const finalAlt = parseFloat(state.currentAlt.toFixed(1));
             state.points.push({ id: Date.now() + Math.random(), az, alt: finalAlt });
             savePoints();
-            showToast(`Point saved: Az ${az}° / Alt ${finalAlt}°`);
+            showToast(t('hm_saved_pt', { az, alt: finalAlt }));
             if (navigator.vibrate) navigator.vibrate(35);
         }
 
@@ -511,11 +512,11 @@
             if (!state.points.length) return;
             const removed = state.points.pop();
             savePoints();
-            showToast(`Removed (${removed.az}°, ${removed.alt}°)`);
+            showToast(t('hm_removed_pt', { az: removed.az, alt: removed.alt }));
         }
 
         function deletePointById(id) {
-            state.points = state.points.filter(p => p.id !== id);
+            state.points = state.points.filter((p) => p.id !== id);
             savePoints();
             renderPointsTable();
             drawPolarChart();
@@ -532,7 +533,7 @@
                 { id: 7, az: 270, alt: 6.0 }, { id: 8, az: 315, alt: 12.0 }
             ];
             savePoints();
-            showToast('Sample terrace loaded (8 points)');
+            showToast(t('hm_demo_loaded'));
         }
 
         function resizeCanvases() {
@@ -572,7 +573,7 @@
             const horizonProj = projectToScreen(state.currentAz, 0, w, h);
             if (horizonProj.y >= -50 && horizonProj.y <= h + 50) {
                 ctx.save();
-                ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
                 ctx.setLineDash([8 * dpr, 6 * dpr]);
                 ctx.lineWidth = 1.5 * dpr;
                 ctx.beginPath();
@@ -582,18 +583,35 @@
                 ctx.restore();
             }
 
-            const cardinals = [
-                { az: 0, label: 'N', major: true }, { az: 45, label: 'NE', major: false },
-                { az: 90, label: 'E', major: true }, { az: 135, label: 'SE', major: false },
-                { az: 180, label: 'S', major: true }, { az: 225, label: 'SW', major: false },
-                { az: 270, label: 'W', major: true }, { az: 315, label: 'NW', major: false }
-            ];
-            cardinals.forEach(c => {
+            if (state.ceilingAlt < 89) {
+                const ceilProj = projectToScreen(state.currentAz, state.ceilingAlt, w, h);
+                if (ceilProj.y >= -20 && ceilProj.y <= h + 20) {
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+                    ctx.fillRect(0, 0, w, Math.max(0, ceilProj.y));
+                    ctx.strokeStyle = 'rgba(244, 63, 94, 0.8)';
+                    ctx.setLineDash([6 * dpr, 5 * dpr]);
+                    ctx.lineWidth = 2 * dpr;
+                    ctx.beginPath();
+                    ctx.moveTo(0, ceilProj.y);
+                    ctx.lineTo(w, ceilProj.y);
+                    ctx.stroke();
+                    ctx.fillStyle = '#fda4af';
+                    ctx.font = `bold ${11 * dpr}px "JetBrains Mono", monospace`;
+                    ctx.fillText(`TECHO ${Math.round(state.ceilingAlt)}°`, 12 * dpr, Math.max(16 * dpr, ceilProj.y - 6 * dpr));
+                    ctx.restore();
+                }
+            }
+
+            const cardinals = state.lang === 'es'
+                ? [{ az: 0, label: 'N', major: true }, { az: 45, label: 'NE', major: false }, { az: 90, label: 'E', major: true }, { az: 135, label: 'SE', major: false }, { az: 180, label: 'S', major: true }, { az: 225, label: 'SO', major: false }, { az: 270, label: 'O', major: true }, { az: 315, label: 'NO', major: false }]
+                : [{ az: 0, label: 'N', major: true }, { az: 45, label: 'NE', major: false }, { az: 90, label: 'E', major: true }, { az: 135, label: 'SE', major: false }, { az: 180, label: 'S', major: true }, { az: 225, label: 'SW', major: false }, { az: 270, label: 'W', major: true }, { az: 315, label: 'NW', major: false }];
+            cardinals.forEach((c) => {
                 const proj = projectToScreen(c.az, 0, w, h);
                 if (Math.abs(proj.dAz) < 45) {
                     ctx.save();
                     const tickY = Math.max(40 * dpr, Math.min(h - 40 * dpr, proj.y));
-                    ctx.fillStyle = c.major ? '#ef4444' : 'rgba(248, 250, 252, 0.6)';
+                    ctx.fillStyle = c.major ? '#38bdf8' : 'rgba(248, 250, 252, 0.65)';
                     ctx.font = `bold ${(c.major ? 14 : 11) * dpr}px "Inter", sans-serif`;
                     ctx.textAlign = 'center';
                     ctx.fillText(c.label, proj.x, tickY - 10 * dpr);
@@ -604,8 +622,8 @@
             const sorted = getSortedPoints();
             if (sorted.length >= 2) {
                 ctx.save();
-                ctx.strokeStyle = '#ef4444';
-                ctx.lineWidth = 3 * dpr;
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 2.6 * dpr;
                 for (let i = 0; i < sorted.length; i++) {
                     const p1 = sorted[i];
                     const p2 = sorted[(i + 1) % sorted.length];
@@ -616,7 +634,7 @@
                             const pxPerDegX = w / state.fovHorizontal;
                             const x2 = proj1.x + span * pxPerDegX;
                             const y2 = projectToScreen(p2.az, p2.alt, w, h).y;
-                            ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+                            ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
                             ctx.beginPath();
                             ctx.moveTo(proj1.x, proj1.y);
                             ctx.lineTo(x2, y2);
@@ -640,20 +658,27 @@
         function drawPolarChart() {
             const canvas = dom.polarCanvas;
             const dpr = window.devicePixelRatio || 1;
-            const size = 300;
+            const size = 290;
             canvas.width = size * dpr;
             canvas.height = size * dpr;
             const ctx = canvas.getContext('2d');
             const cx = canvas.width / 2, cy = canvas.height / 2, maxR = (size * 0.41) * dpr;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#081021';
+
+            ctx.fillStyle = '#071022';
             ctx.beginPath(); ctx.arc(cx, cy, maxR, 0, Math.PI * 2); ctx.fill();
 
-            [0, 30, 60].forEach(alt => {
+            [0, 30, 60].forEach((alt) => {
                 const r = maxR * (1 - alt / 90);
-                ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+                ctx.strokeStyle = alt === 0 ? 'rgba(56, 189, 248, 0.55)' : 'rgba(56, 189, 248, 0.2)';
+                ctx.lineWidth = (alt === 0 ? 1.5 : 1) * dpr;
                 ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
             });
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = `bold ${11 * dpr}px "Inter", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('N', cx, cy - maxR - 5 * dpr);
 
             const sorted = getSortedPoints();
             if (sorted.length >= 2) {
@@ -668,15 +693,28 @@
                     if (i === sorted.length - 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
                 }
                 ctx.closePath();
-                ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.36)';
                 ctx.fill('evenodd');
                 ctx.restore();
 
+                // Emerald clear-sky boundary
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 1.6 * dpr;
+                ctx.beginPath();
+                sorted.forEach((pt, idx) => {
+                    const r = maxR * (1 - Math.max(0, Math.min(90, pt.alt)) / 90);
+                    const rad = (pt.az - 90) * Math.PI / 180;
+                    const px = cx + Math.cos(rad) * r, py = cy + Math.sin(rad) * r;
+                    if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                });
+                ctx.closePath();
+                ctx.stroke();
+
                 const avgAlt = sorted.reduce((acc, p) => acc + Math.max(0, p.alt), 0) / sorted.length;
                 const skyPct = Math.max(0, Math.min(100, Math.round((1 - Math.sin(avgAlt * Math.PI / 180)) * 100)));
-                dom.skyVisibilityStat.textContent = `Clear sky: ~${skyPct}%`;
+                dom.skyVisibilityStat.textContent = t('hm_clear_sky', { pct: `~${skyPct}` });
             } else {
-                dom.skyVisibilityStat.textContent = 'Clear sky: 100%';
+                dom.skyVisibilityStat.textContent = t('hm_clear_sky', { pct: 100 });
             }
         }
 
@@ -684,87 +722,120 @@
             const sorted = getSortedPoints();
             dom.pointsTableBody.innerHTML = '';
             if (!sorted.length) {
-                dom.pointsTableBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 font-sans">No points recorded yet.</td></tr>`;
+                dom.pointsTableBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 font-sans">${t('hm_no_points')}</td></tr>`;
                 return;
             }
-            sorted.forEach(pt => {
+            sorted.forEach((pt) => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td class="py-2.5 px-3 font-semibold text-red-400">${pt.az.toFixed(1)}°</td>
+                    <td class="py-2.5 px-3 font-semibold text-rose-400">${pt.az.toFixed(1)}°</td>
                     <td class="py-2.5 px-3 font-semibold text-sky-400">${pt.alt.toFixed(1)}°</td>
                     <td class="py-2.5 px-3 text-slate-400">${getCardinalDirection(pt.az)}</td>
-                    <td class="py-2.5 px-3 text-right"><button data-del-id="${pt.id}" class="text-slate-400 hover:text-red-400 px-2 py-1 rounded bg-slate-800/80">Delete</button></td>
+                    <td class="py-2.5 px-3 text-right"><button data-del-id="${pt.id}" class="text-slate-400 hover:text-rose-400 px-2 py-1 rounded bg-slate-800/80">${t('hm_delete')}</button></td>
                 `;
                 dom.pointsTableBody.appendChild(tr);
             });
-            dom.pointsTableBody.querySelectorAll('button[data-del-id]').forEach(btn => {
+            dom.pointsTableBody.querySelectorAll('button[data-del-id]').forEach((btn) => {
                 btn.addEventListener('click', () => deletePointById(parseFloat(btn.getAttribute('data-del-id'))));
             });
         }
 
         function generateHorizonText() {
             const sorted = getSortedPoints();
-            return '# Horizon Mapper\n' + sorted.map(p => `${p.az.toFixed(1)} ${Math.max(0, p.alt).toFixed(1)}`).join('\n') + '\n';
+            return '# Horizon Mapper\n' + sorted.map((p) => `${p.az.toFixed(1)} ${Math.max(0, p.alt).toFixed(1)}`).join('\n') + '\n';
         }
 
         function useInPlanner() {
             const sorted = getSortedPoints();
             if (sorted.length < 2) {
-                showToast('Mark at least 2 points first');
+                showToast(t('hm_need_two'));
                 return;
             }
-            const cleanPoints = sorted.map(p => ({ az: Number(p.az.toFixed(1)), alt: Number(Math.max(0, p.alt).toFixed(1)) }));
+            const cleanPoints = sorted.map((p) => ({ az: Number(p.az.toFixed(1)), alt: Number(Math.max(0, p.alt).toFixed(1)) }));
             localStorage.setItem(PLANNER_HORIZON_KEY, JSON.stringify(cleanPoints));
             localStorage.setItem(PLANNER_MAPPER_KEY, generateHorizonText());
+            localStorage.setItem('dp_active_ceiling_alt', String(Math.round(state.ceilingAlt)));
+            localStorage.setItem('dp_onboard_hor', 'true');
+            // Also update the active named profile directly if present
+            try {
+                const rawProfiles = localStorage.getItem('dp_horizon_profiles');
+                const activeId = localStorage.getItem('dp_active_horizon_id');
+                if (rawProfiles) {
+                    const profiles = JSON.parse(rawProfiles);
+                    const target = profiles.find((p) => p.id === activeId) || profiles[0];
+                    if (target) {
+                        target.points = cleanPoints;
+                        target.ceilingAlt = Math.round(state.ceilingAlt);
+                        localStorage.setItem('dp_horizon_profiles', JSON.stringify(profiles));
+                    }
+                }
+            } catch (e) {}
             window.location.href = './index.html';
         }
 
         function downloadHorizonFile() {
-            if (state.points.length < 2) return showToast('Mark at least 2 points first');
+            if (state.points.length < 2) return showToast(t('hm_need_two'));
             const blob = new Blob([generateHorizonText()], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url; a.download = 'horizon.txt';
             document.body.appendChild(a); a.click(); document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast('horizon.txt downloaded');
+            showToast(t('hm_downloaded'));
         }
 
         function copyHorizonToClipboard() {
-            if (!state.points.length) return showToast('No points to copy');
-            navigator.clipboard?.writeText(generateHorizonText()).then(() => showToast('Copied to clipboard'));
+            if (!state.points.length) return showToast(t('hm_no_copy'));
+            navigator.clipboard?.writeText(generateHorizonText()).then(() => showToast(t('hm_copied')));
         }
 
         function setupEventListeners() {
             window.addEventListener('resize', resizeCanvases);
             document.getElementById('btn-capture-point').addEventListener('click', captureCurrentPoint);
+            document.getElementById('btn-capture-ceiling').addEventListener('click', () => {
+                if (state.currentAlt >= 84 && state.ceilingAlt < 89) {
+                    state.ceilingAlt = 90;
+                    document.getElementById('hm-ceiling-label').textContent = t('hm_ceiling_btn');
+                    showToast(t('hm_ceiling_clear'));
+                } else {
+                    state.ceilingAlt = Math.max(30, Math.min(89, Math.round(state.currentAlt)));
+                    document.getElementById('hm-ceiling-label').textContent = `${state.ceilingAlt}°`;
+                    showToast(t('hm_ceiling_set', { alt: state.ceilingAlt }));
+                }
+            });
             document.getElementById('btn-undo-point').addEventListener('click', undoLastPoint);
             document.getElementById('btn-use-in-planner').addEventListener('click', useInPlanner);
 
+            document.getElementById('btn-toggle-red').addEventListener('click', () => {
+                const nextRed = state.themeMode !== 'red';
+                localStorage.setItem('dp_theme_mode', nextRed ? 'red' : 'dark');
+                applyRedNight(nextRed);
+            });
+
             document.getElementById('btn-lock-compass').addEventListener('click', (e) => {
                 state.compassLocked = !state.compassLocked;
-                e.currentTarget.textContent = state.compassLocked ? 'Locked' : 'Lock';
+                e.currentTarget.textContent = state.compassLocked ? t('hm_locked') : t('hm_lock');
                 e.currentTarget.classList.toggle('bg-red-600', state.compassLocked);
                 e.currentTarget.classList.toggle('text-white', state.compassLocked);
                 updateStatusBadge();
             });
 
             document.getElementById('btn-toggle-sim').addEventListener('click', () => {
-                state.isSimMode ? disableSimulationMode() : enableSimulationMode('Manual simulator active.');
+                state.isSimMode ? disableSimulationMode() : enableSimulationMode(t('hm_alert_manual'));
             });
             document.getElementById('btn-retry-sensors').addEventListener('click', () => {
                 disableSimulationMode(); initCamera(); initSensors();
             });
 
-            dom.simAzSlider.addEventListener('input', e => { state.rawAz = parseFloat(e.target.value); dom.simAzVal.textContent = `${state.rawAz}°`; });
-            dom.simAltSlider.addEventListener('input', e => { state.rawAlt = parseFloat(e.target.value); dom.simAltVal.textContent = `${state.rawAlt}°`; });
+            dom.simAzSlider.addEventListener('input', (e) => { state.rawAz = parseFloat(e.target.value); dom.simAzVal.textContent = `${state.rawAz}°`; });
+            dom.simAltSlider.addEventListener('input', (e) => { state.rawAlt = parseFloat(e.target.value); dom.simAltVal.textContent = `${state.rawAlt}°`; });
 
             let isDragging = false, lastX = 0, lastY = 0;
-            document.getElementById('ar-viewport').addEventListener('pointerdown', e => {
+            document.getElementById('ar-viewport').addEventListener('pointerdown', (e) => {
                 if (!state.isSimMode || e.target.closest('button') || e.target.closest('input')) return;
                 isDragging = true; lastX = e.clientX; lastY = e.clientY;
             });
-            window.addEventListener('pointermove', e => {
+            window.addEventListener('pointermove', (e) => {
                 if (!isDragging || !state.isSimMode) return;
                 state.rawAz = normalizeAzimuth(state.rawAz - (e.clientX - lastX) * 0.25);
                 state.rawAlt = Math.max(-20, Math.min(85, state.rawAlt + (e.clientY - lastY) * 0.2));
@@ -778,12 +849,12 @@
             document.getElementById('btn-open-offset').addEventListener('click', () => dom.offsetDrawer.classList.toggle('hidden'));
             document.getElementById('btn-close-offset').addEventListener('click', () => dom.offsetDrawer.classList.add('hidden'));
 
-            const updateOffset = val => {
+            const updateOffset = (val) => {
                 state.compassOffset = Math.max(-45, Math.min(45, val));
                 dom.offsetSlider.value = state.compassOffset;
                 dom.offsetDisplay.textContent = `${state.compassOffset > 0 ? '+' : ''}${state.compassOffset}°`;
             };
-            dom.offsetSlider.addEventListener('input', e => updateOffset(parseInt(e.target.value, 10)));
+            dom.offsetSlider.addEventListener('input', (e) => updateOffset(parseInt(e.target.value, 10)));
             document.getElementById('btn-offset-minus').addEventListener('click', () => updateOffset(state.compassOffset - 1));
             document.getElementById('btn-offset-plus').addEventListener('click', () => updateOffset(state.compassOffset + 1));
 
@@ -799,7 +870,13 @@
         }
 
         window.addEventListener('load', () => {
-            resizeCanvases(); loadSavedPoints(); setupEventListeners(); initCamera(); initSensors();
+            applyRedNight(state.themeMode === 'red');
+            applyTranslations();
+            resizeCanvases();
+            loadSavedPoints();
+            setupEventListeners();
+            initCamera();
+            initSensors();
             requestAnimationFrame(renderARLoop);
         });
     </script>
