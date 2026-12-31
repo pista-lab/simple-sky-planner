@@ -1,14 +1,17 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#050811">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-    <link rel="manifest" href="./manifest.json">
+    <meta name="apple-mobile-web-app-title" content="SkyPlanner">
+    <link rel="shortcut icon" type="image/png" href="./icon-192.png?v=2">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2">
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png?v=2">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2">
+    <link rel="manifest" href="./manifest.json?v=2">
     <title>Horizon Mapper — Simple Sky Planner</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,7 +48,7 @@
 <body class="h-[100dvh] w-screen overflow-hidden flex flex-col font-sans bg-[#050811] text-slate-100">
 
     <!-- TOP BAR MATCHING MAIN APP AESTHETIC -->
-    <header class="z-30 ssp-header px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+    <header class="z-30 ssp-header ssp-safe-top px-3 pb-2 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 min-w-0">
             <a href="./index.html" class="h-8 px-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 flex items-center gap-1 text-xs font-semibold text-slate-100 shrink-0 transition active:scale-95">
                 <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -161,7 +164,7 @@
     </main>
 
     <!-- BOTTOM ACTION BAR -->
-    <footer class="z-30 bg-[#060a14]/95 border-t border-slate-800/90 px-4 py-3 shrink-0 backdrop-blur-md">
+    <footer class="z-30 bg-[#060a14]/95 border-t border-slate-800/90 px-4 pt-3 ssp-safe-bottom shrink-0 backdrop-blur-md">
         <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
             <button id="btn-open-offset" class="flex flex-col items-center justify-center px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 transition active:scale-95">
                 <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -262,7 +265,7 @@
     <script defer src="./js/i18n.js"></script>
     <script>
         const state = {
-            lang: localStorage.getItem('dp_lang') || 'es',
+            lang: localStorage.getItem('dp_lang') || 'en',
             themeMode: localStorage.getItem('dp_theme_mode') || (localStorage.getItem('dp_red_night') === 'true' ? 'red' : 'dark'),
             activeProfileName: localStorage.getItem('dp_active_horizon_name') || '',
             ceilingAlt: parseFloat(localStorage.getItem('dp_active_ceiling_alt')) || 90,
@@ -450,6 +453,12 @@
         }
 
         function initSensors() {
+            // iOS 13+ Safari requires explicit user gesture for DeviceOrientationEvent
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                dom.alertDesc.textContent = t('hm_alert_ios_perm');
+                dom.alertBanner.classList.remove('hidden');
+                return;
+            }
             if ('ondeviceorientationabsolute' in window) {
                 window.addEventListener('deviceorientationabsolute', handleOrientation, true);
             } else if ('ondeviceorientation' in window) {
@@ -460,6 +469,26 @@
                     enableSimulationMode(t('hm_alert_no_sensors'));
                 }
             }, 1800);
+        }
+
+        async function requestIOSPermissionsAndStart() {
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                try {
+                    const res = await DeviceOrientationEvent.requestPermission();
+                    if (res === 'granted') {
+                        window.addEventListener('deviceorientation', handleOrientation, true);
+                        dom.alertBanner.classList.add('hidden');
+                        disableSimulationMode();
+                        initCamera();
+                        return;
+                    }
+                } catch (e) {}
+                enableSimulationMode(t('hm_alert_no_sensors'));
+                return;
+            }
+            disableSimulationMode();
+            initCamera();
+            initSensors();
         }
 
         function enableSimulationMode(reasonText) {
@@ -823,9 +852,7 @@
             document.getElementById('btn-toggle-sim').addEventListener('click', () => {
                 state.isSimMode ? disableSimulationMode() : enableSimulationMode(t('hm_alert_manual'));
             });
-            document.getElementById('btn-retry-sensors').addEventListener('click', () => {
-                disableSimulationMode(); initCamera(); initSensors();
-            });
+            document.getElementById('btn-retry-sensors').addEventListener('click', requestIOSPermissionsAndStart);
 
             dom.simAzSlider.addEventListener('input', (e) => { state.rawAz = parseFloat(e.target.value); dom.simAzVal.textContent = `${state.rawAz}°`; });
             dom.simAltSlider.addEventListener('input', (e) => { state.rawAlt = parseFloat(e.target.value); dom.simAltVal.textContent = `${state.rawAlt}°`; });
@@ -870,6 +897,9 @@
         }
 
         window.addEventListener('load', () => {
+            if (!localStorage.getItem('dp_lang') && window.SSP && typeof window.SSP.detectBrowserLang === 'function') {
+                state.lang = window.SSP.detectBrowserLang();
+            }
             applyRedNight(state.themeMode === 'red');
             applyTranslations();
             resizeCanvases();

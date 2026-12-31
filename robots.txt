@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pista-lab.github.io/simple-sky-planner/sitemap.xml

@@ -1,16 +1,36 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
     <meta name="theme-color" content="#050811">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="SkyPlanner">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Simple Sky Planner — 5-Night Horizon & Target Planner</title>
-    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-    <link rel="manifest" href="./manifest.json">
+    <meta name="description" content="Free, 100% private 5-night astrophotography planner around your real local horizon (backyards, rooftops, fields, or balconies). Supports Dwarf, Seestar, Vespera, Unistellar, Celestron Origin & custom FOV.">
+    <link rel="canonical" href="https://pista-lab.github.io/simple-sky-planner/">
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Simple Sky Planner">
+    <meta property="og:title" content="Simple Sky Planner — Plan 5 Nights Around Your Real Horizon">
+    <meta property="og:description" content="Free, no-account, 100% local astrophotography planner for any real horizon (fields, yards, rooftops, or balconies). Built for smart telescopes & custom FOV rigs.">
+    <meta property="og:url" content="https://pista-lab.github.io/simple-sky-planner/">
+    <meta property="og:image" content="https://pista-lab.github.io/simple-sky-planner/screenshots/planner.png">
+    <meta property="og:image:alt" content="Simple Sky Planner 5-night forecast and target framing preview">
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Simple Sky Planner — Plan 5 Nights Around Your Real Horizon">
+    <meta name="twitter:description" content="Free, no-account, 100% local astrophotography planner for any real horizon. Supports Dwarf, Seestar, Vespera, Unistellar, Celestron Origin & custom FOV.">
+    <meta name="twitter:image" content="https://pista-lab.github.io/simple-sky-planner/screenshots/planner.png">
+    <link rel="shortcut icon" type="image/png" href="./icon-192.png?v=2">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2">
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png?v=2">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2">
+    <link rel="manifest" href="./manifest.json?v=2">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
@@ -39,13 +59,13 @@
     <!-- Subtle dynamic starry sky background (active in Noche & Rojo modes only) -->
     <canvas id="starfield-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0 hidden dark:block"></canvas>
 
-    <!-- CLEAR, UNMISTAKABLE 2-ROW MOBILE HEADER -->
-    <header class="sticky top-0 z-30 ssp-header px-3 py-2.5">
-        <div class="max-w-xl mx-auto space-y-2">
-            <!-- Row 1: Icon + App Name (coords only) + ES/EN + Unified 3-state Theme button -->
+    <!-- CLEAR, RESPONSIVE MOBILE & TABLET HEADER -->
+    <header class="sticky top-0 z-30 ssp-header ssp-safe-top px-3 pb-2.5">
+        <div class="max-w-xl md:max-w-3xl mx-auto space-y-2">
+            <!-- Row 1: Icon + App Name + Language selector + 3-icon Theme toggle -->
             <div class="flex items-center justify-between gap-2">
                 <button id="btn-home" class="flex items-center gap-2.5 text-left active:scale-95 transition min-w-0">
-                    <img src="./icon-192.png" alt="Simple Sky Planner" class="w-9 h-9 rounded-xl border border-slate-300/60 dark:border-sky-400/30 shadow-sm shrink-0 object-cover">
+                    <img src="./icon-192.png?v=2" alt="Simple Sky Planner" class="w-9 h-9 rounded-xl border border-slate-300/60 dark:border-sky-400/30 shadow-sm shrink-0 object-cover">
                     <div class="min-w-0">
                         <span class="text-[15px] font-bold tracking-tight block leading-none truncate">Simple Sky Planner</span>
                         <span id="header-coords-sub" class="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5 truncate">47.65°N, 9.48°E</span>
@@ -53,16 +73,21 @@
                 </button>
 
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="btn-toggle-lang" data-i18n-title="lang_title"
-                            class="h-8 px-2.5 rounded-xl bg-slate-200/80 hover:bg-slate-200 dark:bg-slate-800/85 dark:hover:bg-slate-700 border border-slate-300/80 dark:border-slate-700/80 text-[11px] font-mono font-bold transition active:scale-95">
-                        ES
-                    </button>
+                    <select id="lang-select" data-i18n-title="lang_title" aria-label="Language"
+                            class="ssp-select h-8 pl-2 pr-6 rounded-xl bg-slate-200/80 dark:bg-slate-800/85 border border-slate-300/80 dark:border-slate-700/80 text-[11px] font-mono font-bold focus:outline-none focus:border-sky-500">
+                        <option value="en">EN</option>
+                        <option value="es">ES</option>
+                        <option value="fr">FR</option>
+                        <option value="de">DE</option>
+                        <option value="zh">中文</option>
+                    </select>
 
-                    <!-- Single unified 3-state selector: Día / Noche / Rojo -->
-                    <button id="btn-cycle-theme" data-i18n-title="theme_cycle_title"
-                            class="h-8 px-2.5 rounded-xl bg-slate-200/80 hover:bg-slate-200 dark:bg-slate-800/85 dark:hover:bg-slate-700 border border-slate-300/80 dark:border-slate-700/80 text-[11px] font-semibold flex items-center gap-1 transition active:scale-95">
-                        <span>🌙</span>
-                    </button>
+                    <!-- Visible 3-state segmented toggle: Day | Night | Red -->
+                    <div class="ssp-theme-seg" role="group" aria-label="Theme mode">
+                        <button type="button" data-set-theme="light" data-i18n-title="theme_day_title" class="ssp-theme-btn" aria-label="Day mode">☀️</button>
+                        <button type="button" data-set-theme="dark" data-i18n-title="theme_night_title" class="ssp-theme-btn" aria-label="Night mode">🌙</button>
+                        <button type="button" data-set-theme="red" data-i18n-title="theme_red_title" class="ssp-theme-btn" aria-label="Red night mode">🔴</button>
+                    </div>
                 </div>
             </div>
 
@@ -102,7 +127,7 @@
     </header>
 
     <!-- MAIN SINGLE-SCREEN CONTENT -->
-    <main class="ssp-layer max-w-xl mx-auto px-3 pt-3 pb-10 space-y-3.5">
+    <main class="ssp-layer ssp-safe-bottom max-w-xl md:max-w-3xl mx-auto px-3 pt-3 pb-10 space-y-3.5">
 
         <!-- PRIVACY-FIRST 2-STEP ONBOARDING (auto-hides once configured) -->
         <section id="onboarding-banner" class="hidden ssp-card rounded-2xl p-3.5 border-emerald-500/35 space-y-2.5">
@@ -181,20 +206,19 @@
             </div>
         </section>
 
-        <!-- CARD 3: COMPACT COLLAPSIBLE EVENTS & PLANETS (hidden if nothing visible) -->
+        <!-- CARD 3: COMPACT COLLAPSIBLE SPECIAL EVENTS (rare events ONLY; hidden when none) -->
         <section id="events-card" class="hidden ssp-card rounded-2xl overflow-hidden">
             <button id="btn-toggle-events" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition hover:bg-slate-500/5 active:opacity-80">
                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200 shrink-0">✨ <span data-i18n="events_title">Eventos y Planetas</span></span>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200 shrink-0">✨ <span data-i18n="events_title">Special Events</span></span>
                     <span id="events-summary-chip" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate"></span>
                 </div>
                 <svg id="events-chevron" class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                 </svg>
             </button>
-            <div id="events-body" class="hidden px-3.5 pb-3.5 pt-1 border-t border-slate-200/70 dark:border-slate-800/80 space-y-2.5">
+            <div id="events-body" class="hidden px-3.5 pb-3.5 pt-1 border-t border-slate-200/70 dark:border-slate-800/80 space-y-1.5">
                 <div id="rare-events-list" class="space-y-1.5"></div>
-                <div id="visible-planets-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
             </div>
         </section>
 
@@ -228,6 +252,10 @@
                     <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200" data-i18n="top_targets_title">Top 10 Objetivos</h2>
                     <button id="btn-open-help" class="w-5 h-5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-600 dark:text-sky-400 text-[11px] font-bold flex items-center justify-center transition active:scale-90" aria-label="Help">?</button>
                 </div>
+                <button id="btn-share-plan" class="px-2.5 py-1 rounded-xl ssp-subcard hover:border-sky-400/60 text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1 transition active:scale-95 shrink-0">
+                    <span aria-hidden="true">📤</span>
+                    <span data-i18n="share_plan_btn">Share plan</span>
+                </button>
             </div>
 
             <!-- Direction / Balcony quick filter bar -->
@@ -236,16 +264,18 @@
             <div id="targets-list" class="space-y-2"></div>
         </section>
 
-        <!-- COMPACT FOOTER -->
-        <footer class="pt-1 pb-2 text-center space-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-            <p><span data-i18n="footer_privacy">100% local · Sin servidor · Open-Meteo</span> · <span id="catalog-count-badge" class="font-mono"></span></p>
-            <a href="https://paypal.me/jormorbru" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full ssp-subcard text-rose-500 dark:text-rose-400 hover:border-rose-400/50 transition">
-                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                </svg>
-                <span data-i18n="footer_support">Apoyar el proyecto</span>
-            </a>
+        <!-- COMPACT PRIVACY FOOTER (no exposed personal payment links) -->
+        <footer class="pt-1 pb-2 text-center text-[11px] text-slate-500 dark:text-slate-400 space-y-1.5">
+            <p><span data-i18n="footer_privacy">100% local · Zero server · Open-Meteo</span> · <span id="catalog-count-badge" class="font-mono"></span></p>
+            <p>
+                <a href="https://github.com/pista-lab/simple-sky-planner" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 underline underline-offset-2 decoration-slate-400/50 transition">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/>
+                    </svg>
+                    <span data-i18n="footer_github_privacy">Open source on GitHub · Verify privacy</span>
+                </a>
+            </p>
         </footer>
     </main>
 

@@ -46,7 +46,7 @@
         return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     }
 
-    const initialLang = localStorage.getItem('dp_lang') || 'es';
+    const initialLang = localStorage.getItem('dp_lang') || SSP.detectBrowserLang();
     const initialProfiles = migrateHorizonProfiles(initialLang);
     const savedActiveId = localStorage.getItem('dp_active_horizon_id');
     const activeProfileInit = initialProfiles.find((p) => p.id === savedActiveId) || initialProfiles[0];
@@ -54,6 +54,7 @@
     const state = {
         lang: initialLang,
         themeMode: detectInitialThemeMode(), // 'light' | 'dark' | 'red'
+        mountMode: localStorage.getItem('dp_mount_mode') === 'eq' ? 'eq' : 'altaz',
         scopeId: localStorage.getItem('dp_scope') || 'dwarf_mini',
         customScope: safeJSON('dp_custom_scope', { name: 'My Rig', fovW: 2.0, fovH: 1.2, filter: 'none' }),
         location: safeJSON('dp_location', { name: 'Friedrichshafen', country: 'DE', lat: 47.6542, lon: 9.4793 }),
@@ -119,13 +120,12 @@
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) metaTheme.setAttribute('content', isDark ? '#050811' : '#f1f5f9');
 
-        const btn = document.getElementById('btn-cycle-theme');
-        if (btn) {
-            const icon = valid === 'light' ? '☀️' : valid === 'dark' ? '🌙' : '🔴';
-            const labelKey = valid === 'light' ? 'theme_day' : valid === 'dark' ? 'theme_night' : 'theme_red';
-            btn.innerHTML = `<span aria-hidden="true">${icon}</span><span class="hidden sm:inline">${t(labelKey)}</span>`;
-            btn.classList.toggle('ssp-red-active', isRed);
-        }
+        // Highlight active button inside 3-state segmented toggle
+        document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+            const active = btn.getAttribute('data-set-theme') === valid;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
 
         if (SSP.starfield && SSP.starfield.sync) SSP.starfield.sync();
     }
@@ -204,12 +204,13 @@
             el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
         });
 
-        document.getElementById('btn-toggle-lang').textContent = state.lang.toUpperCase();
+        const langSel = document.getElementById('lang-select');
+        if (langSel) langSel.value = state.lang;
         applyThemeMode(state.themeMode);
 
         // Subtitle shows only coordinates (never duplicates telescope name)
         const latHem = state.location.lat >= 0 ? 'N' : 'S';
-        const lonHem = state.location.lon >= 0 ? 'E' : (state.lang === 'es' ? 'O' : 'W');
+        const lonHem = state.location.lon >= 0 ? 'E' : (state.lang === 'es' || state.lang === 'fr' ? 'O' : 'W');
         document.getElementById('header-coords-sub').textContent =
             `${Math.abs(state.location.lat).toFixed(2)}°${latHem}, ${Math.abs(state.location.lon).toFixed(2)}°${lonHem}`;
 
@@ -291,7 +292,7 @@
     function render5DaysStrip() {
         const strip = document.getElementById('days-strip');
         strip.innerHTML = '';
-        const locale = state.lang === 'es' ? 'es-ES' : 'en-US';
+        const locale = SSP.LOCALE_MAP[state.lang] || 'en-US';
 
         state.nights.forEach((night, idx) => {
             const isSelected = idx === state.selectedDayIndex;
@@ -382,8 +383,8 @@
     function renderEventsCard() {
         const card = document.getElementById('events-card');
         if (!card) return;
-        const hasAnything = state.rareEvents.length > 0 || state.planetsList.length > 0 || state.cometsList.length > 0;
-        if (!hasAnything) {
+        // Show ONLY rare special events; individual planets stay exclusively in Top 10 "Planets" filter
+        if (!state.rareEvents.length) {
             card.classList.add('hidden');
             return;
         }
@@ -392,14 +393,9 @@
         // Compact 1-line summary when collapsed
         const summaryChip = document.getElementById('events-summary-chip');
         if (summaryChip) {
-            if (state.rareEvents.length > 0) {
-                summaryChip.textContent = `${state.rareEvents[0].icon} ${state.rareEvents[0].title}`;
-                summaryChip.className = 'text-[11px] font-semibold text-amber-600 dark:text-amber-300 truncate';
-            } else {
-                const names = state.planetsList.slice(0, 3).map((p) => (state.lang === 'es' ? p.name : p.nameEn)).join(' · ');
-                summaryChip.textContent = names || t('events_planets_count', { n: state.planetsList.length });
-                summaryChip.className = 'text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate';
-            }
+            const extra = state.rareEvents.length > 1 ? ` (+${state.rareEvents.length - 1})` : '';
+            summaryChip.textContent = `${state.rareEvents[0].icon} ${state.rareEvents[0].title}${extra}`;
+            summaryChip.className = 'text-[11px] font-semibold text-amber-600 dark:text-amber-300 truncate';
         }
 
         const body = document.getElementById('events-body');
@@ -434,31 +430,6 @@
                 });
             }
             rareEl.appendChild(row);
-        });
-
-        const planetsEl = document.getElementById('visible-planets-list');
-        planetsEl.innerHTML = '';
-        state.planetsList.forEach((p) => {
-            const name = state.lang === 'es' ? p.name : p.nameEn;
-            const m = formatTargetMetric(p);
-            const btn = document.createElement('button');
-            btn.className = 'ssp-subcard rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 text-left hover:border-sky-400/60 transition active:scale-[0.99]';
-            btn.innerHTML = `
-                <div class="min-w-0">
-                    <div class="text-xs font-bold text-slate-900 dark:text-white truncate">${name} <span class="text-[10px] font-mono font-normal text-slate-500 dark:text-slate-400">${t('mag_label')} ${p.mag}</span></div>
-                    <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">🧭 ${p.trajectoryLabel} · ${SSP.formatTimeHHMM(p.windowStart)}–${SSP.formatTimeHHMM(p.windowEnd)}</div>
-                </div>
-                <span class="text-[10.5px] font-mono font-bold shrink-0 ${m.textCls}">${m.text}</span>
-            `;
-            btn.addEventListener('click', () => {
-                state.dirFilter = 'PLANETS';
-                state.expandedTargetId = p.id;
-                renderDirFilterBar();
-                renderFilteredTargets();
-                const el = document.querySelector(`[data-target-card="${p.id}"]`);
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            });
-            planetsEl.appendChild(btn);
         });
     }
 
@@ -536,7 +507,7 @@
         const night = state.nights[state.selectedDayIndex];
         if (!night) return;
 
-        const locale = state.lang === 'es' ? 'es-ES' : 'en-US';
+        const locale = SSP.LOCALE_MAP[state.lang] || 'en-US';
         let titleStr = night.date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' });
         if (state.selectedDayIndex === 0) titleStr = `${t('tonight')} · ${titleStr}`;
         else if (state.selectedDayIndex === 1) titleStr = `${t('tomorrow_night')} · ${titleStr}`;
@@ -681,43 +652,12 @@
                 `;
                 row.addEventListener('click', () => {
                     state.expandedTargetId = target.id;
+                    state.fovEnlarged = false;
                     pushNavState();
                     renderTargetsList(targets, night);
                 });
                 card.appendChild(row);
             } else {
-                const header = document.createElement('button');
-                header.className = 'w-full p-3 flex items-start gap-3 text-left transition active:opacity-90';
-                header.innerHTML = `
-                    <div class="relative shrink-0 rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/90 shadow-sm">
-                        <canvas data-thumb-id="${target.id}" class="block w-[78px] h-[52px]"></canvas>
-                        <span class="absolute top-0.5 left-0.5 text-[9px] font-mono font-bold px-1 rounded bg-amber-500 text-slate-950 leading-tight">${String(idx + 1).padStart(2, '0')}</span>
-                    </div>
-
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-start justify-between gap-2">
-                            <h4 class="text-sm font-bold leading-snug text-slate-900 dark:text-white truncate">${displayName}<span class="font-normal text-xs text-slate-500 dark:text-slate-400">${shortId}</span></h4>
-                            <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${metric.badgeCls}">
-                                ${metric.pillText}
-                            </span>
-                        </div>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                            ${typeLabel}${target.type !== 'moon' ? ` · ${t('mag_label')} ${target.mag}` : ''} · ${target.sizeW}'×${target.sizeH}' · ${t('moon_sep')}: ${target.moonSep}°
-                        </p>
-                        <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                            ${nowBadgeHtml}
-                            <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200">${windowText}</span>
-                            <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md border ${statusBadgeCls}">${statusBadgeText}</span>
-                            ${target.hasDarkNightBadge ? `<span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/18 text-indigo-600 dark:text-indigo-300 border border-indigo-500/35">${t('faint_boost_badge')}</span>` : ''}
-                        </div>
-                    </div>
-                `;
-                header.addEventListener('click', () => {
-                    state.expandedTargetId = null;
-                    renderTargetsList(targets, night);
-                });
-                card.appendChild(header);
-
                 const usableH = Math.floor(target.usableMinutes / 60);
                 const usableM = target.usableMinutes % 60;
                 const usableFormatted = usableH > 0 ? `${usableH}h ${usableM}m` : `${usableM}m`;
@@ -725,7 +665,112 @@
                 const copyIdToken = target.stellariumId || target.id;
                 const dssInfo = SSP.getDSS2ThumbUrl(target, scope, state.fovRotated);
                 const expOverride = state.expOverrideByTarget[target.id] || null;
-                const session = SSP.computeSessionPlan(target, night, state.sessionHours, expOverride, scope);
+                const session = SSP.computeSessionPlan(target, night, state.sessionHours, expOverride, scope, state.mountMode);
+                const rankLabel = String(idx + 1).padStart(2, '0');
+                const fovTitle = dssInfo ? t('fov_zoom_hint', { w: dssInfo.fovW.toFixed(2), h: dssInfo.fovH.toFixed(2) }) : '';
+                const mosaicBadgeChip = session && session.needsMosaic
+                    ? `<span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/85 text-slate-950">${t('mosaic_badge')}</span>`
+                    : '';
+
+                const header = document.createElement('div');
+                header.className = 'w-full p-3 flex items-start gap-3 text-left';
+
+                if (dssInfo && !state.fovEnlarged) {
+                    header.innerHTML = `
+                        <div data-btn-zoom-fov title="${fovTitle}"
+                             class="w-[124px] sm:w-[174px] md:w-[228px] aspect-[3/2] shrink-0 relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/90 bg-[#050811] shadow-sm cursor-pointer">
+                            <canvas data-thumb-bg-id="${target.id}" class="absolute inset-0 w-full h-full object-fill opacity-85"></canvas>
+                            <img data-dss-img src="${dssInfo.url}" alt="${displayName}" loading="lazy"
+                                 class="absolute inset-0 w-full h-full object-fill opacity-0 transition-opacity duration-300" />
+                            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <div class="border-[1.5px] md:border-2 border-rose-500/90 shadow-[0_0_0_999px_rgba(2,6,23,0.32)]"
+                                     style="width:${dssInfo.boxWPct.toFixed(1)}%;height:${dssInfo.boxHPct.toFixed(1)}%;"></div>
+                            </div>
+                            <span class="absolute top-1 left-1 text-[9px] font-mono font-bold px-1 rounded bg-amber-500 text-slate-950 leading-tight shadow-sm">${rankLabel}</span>
+                            ${session && session.needsMosaic ? `<span title="${t('mosaic_badge')}" class="absolute top-1 right-1 text-[9px] px-1 rounded bg-amber-500/90 text-slate-950 leading-tight shadow-sm">🧩</span>` : ''}
+                            <div class="absolute bottom-1 right-1 flex items-center gap-1">
+                                <button type="button" data-btn-rotate-fov data-i18n-title="fov_rotate_title" title="${t('fov_rotate_title')}"
+                                        class="px-1.5 py-0.5 rounded bg-slate-950/80 hover:bg-slate-900 text-[9.5px] font-mono font-bold text-sky-300 border border-slate-700/80 leading-tight">
+                                    ↻ 90°
+                                </button>
+                                <button type="button" data-btn-zoom-fov-btn title="${fovTitle}"
+                                        class="px-1.5 py-0.5 rounded bg-slate-950/80 hover:bg-slate-900 text-[9.5px] font-mono font-bold text-slate-200 border border-slate-700/80 leading-tight">
+                                    +
+                                </button>
+                            </div>
+                        </div>
+
+                        <div data-collapse-card class="flex-1 min-w-0 cursor-pointer transition active:opacity-90">
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="text-sm font-bold leading-snug text-slate-900 dark:text-white line-clamp-2">${displayName}<span class="font-normal text-xs text-slate-500 dark:text-slate-400">${shortId}</span></h4>
+                                <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${metric.badgeCls}">
+                                    ${metric.pillText}
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                ${typeLabel}${target.type !== 'moon' ? ` · ${t('mag_label')} ${target.mag}` : ''} · ${target.sizeW}'×${target.sizeH}' · ${t('moon_sep')}: ${target.moonSep}°
+                            </p>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                ${nowBadgeHtml}
+                                <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200">${windowText}</span>
+                                <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md border ${statusBadgeCls}">${statusBadgeText}</span>
+                                ${target.hasDarkNightBadge ? `<span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/18 text-indigo-600 dark:text-indigo-300 border border-indigo-500/35">${t('faint_boost_badge')}</span>` : ''}
+                                <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md bg-slate-200/60 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border border-slate-300/70 dark:border-slate-700/70">FOV ${dssInfo.fovW.toFixed(2)}°×${dssInfo.fovH.toFixed(2)}°</span>
+                                ${mosaicBadgeChip}
+                            </div>
+                        </div>
+                    `;
+                } else if (dssInfo && state.fovEnlarged) {
+                    header.innerHTML = `
+                        <div data-collapse-card class="flex-1 min-w-0 cursor-pointer transition active:opacity-90">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex items-start gap-2 min-w-0">
+                                    <span class="shrink-0 mt-0.5 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 leading-tight">${rankLabel}</span>
+                                    <h4 class="text-sm font-bold leading-snug text-slate-900 dark:text-white line-clamp-2">${displayName}<span class="font-normal text-xs text-slate-500 dark:text-slate-400">${shortId}</span></h4>
+                                </div>
+                                <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${metric.badgeCls}">
+                                    ${metric.pillText}
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                ${typeLabel}${target.type !== 'moon' ? ` · ${t('mag_label')} ${target.mag}` : ''} · ${target.sizeW}'×${target.sizeH}' · ${t('moon_sep')}: ${target.moonSep}°
+                            </p>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                ${nowBadgeHtml}
+                                <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200">${windowText}</span>
+                                <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md border ${statusBadgeCls}">${statusBadgeText}</span>
+                                ${target.hasDarkNightBadge ? `<span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/18 text-indigo-600 dark:text-indigo-300 border border-indigo-500/35">${t('faint_boost_badge')}</span>` : ''}
+                                ${mosaicBadgeChip}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    header.innerHTML = `
+                        <div class="w-[104px] sm:w-[132px] md:w-[156px] aspect-[3/2] shrink-0 relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/90 shadow-sm">
+                            <canvas data-thumb-id="${target.id}" class="block w-full h-full object-fill"></canvas>
+                            <span class="absolute top-1 left-1 text-[9px] font-mono font-bold px-1 rounded bg-amber-500 text-slate-950 leading-tight shadow-sm">${rankLabel}</span>
+                        </div>
+
+                        <div data-collapse-card class="flex-1 min-w-0 cursor-pointer transition active:opacity-90">
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="text-sm font-bold leading-snug text-slate-900 dark:text-white line-clamp-2">${displayName}<span class="font-normal text-xs text-slate-500 dark:text-slate-400">${shortId}</span></h4>
+                                <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${metric.badgeCls}">
+                                    ${metric.pillText}
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                ${typeLabel}${target.type !== 'moon' ? ` · ${t('mag_label')} ${target.mag}` : ''} · ${target.sizeW}'×${target.sizeH}' · ${t('moon_sep')}: ${target.moonSep}°
+                            </p>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                ${nowBadgeHtml}
+                                <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200">${windowText}</span>
+                                <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md border ${statusBadgeCls}">${statusBadgeText}</span>
+                                ${target.hasDarkNightBadge ? `<span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/18 text-indigo-600 dark:text-indigo-300 border border-indigo-500/35">${t('faint_boost_badge')}</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+                card.appendChild(header);
 
                 // Stop reason text & alert styling
                 let stopMsg = '';
@@ -768,8 +813,8 @@
                     }">${e}s</button>`;
                 }).join('');
 
-                const framingBoxHtml = dssInfo ? `
-                    <div class="relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/90 bg-[#050811] aspect-[3/2] w-full ${state.fovEnlarged ? '' : 'max-w-[280px] mx-auto'}">
+                const framingBoxHtml = dssInfo && state.fovEnlarged ? `
+                    <div data-btn-zoom-fov class="relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/90 bg-[#050811] aspect-[3/2] w-full max-w-[540px] mx-auto cursor-pointer">
                         <canvas data-thumb-bg-id="${target.id}" class="absolute inset-0 w-full h-full object-fill opacity-80"></canvas>
                         <img data-dss-img src="${dssInfo.url}" alt="${displayName}" loading="lazy"
                              class="absolute inset-0 w-full h-full object-fill opacity-0 transition-opacity duration-300" />
@@ -778,16 +823,20 @@
                             <div class="border-2 border-rose-500/90 shadow-[0_0_0_999px_rgba(2,6,23,0.32)]"
                                  style="width:${dssInfo.boxWPct.toFixed(1)}%;height:${dssInfo.boxHPct.toFixed(1)}%;"></div>
                         </div>
-                        <div class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-950/75 text-[9.5px] font-mono text-slate-200 border border-slate-700/70">
-                            ${t('fov_zoom_hint', { w: dssInfo.fovW.toFixed(2), h: dssInfo.fovH.toFixed(2) })}
+                        <div class="absolute top-1.5 left-1.5 flex items-center gap-1 flex-wrap">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-950/75 text-[9.5px] font-mono text-slate-200 border border-slate-700/70">
+                                ${fovTitle}
+                            </span>
+                            ${session && session.needsMosaic ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/85 text-[9.5px] font-bold text-slate-950">${t('mosaic_badge')}</span>` : ''}
                         </div>
                         <div class="absolute bottom-1.5 right-1.5 flex items-center gap-1">
-                            <button data-btn-rotate-fov data-i18n-title="fov_rotate_title" title="${t('fov_rotate_title')}"
+                            <button type="button" data-btn-rotate-fov data-i18n-title="fov_rotate_title" title="${t('fov_rotate_title')}"
                                     class="px-2 py-0.5 rounded bg-slate-950/80 hover:bg-slate-900 text-[10px] font-mono font-bold text-sky-300 border border-slate-700/80">
                                 ↻ 90°
                             </button>
-                            <button data-btn-zoom-fov class="px-2 py-0.5 rounded bg-slate-950/80 hover:bg-slate-900 text-[10px] font-mono font-bold text-slate-200 border border-slate-700/80">
-                                ${state.fovEnlarged ? '−' : '+'}
+                            <button type="button" data-btn-zoom-fov-btn
+                                    class="px-2 py-0.5 rounded bg-slate-950/80 hover:bg-slate-900 text-[10px] font-mono font-bold text-slate-200 border border-slate-700/80">
+                                −
                             </button>
                         </div>
                     </div>
@@ -842,7 +891,7 @@
                         </div>
                     ` : ''}
 
-                    ${target.maxAlt >= 78 ? `
+                    ${target.maxAlt >= 78 && state.mountMode !== 'eq' ? `
                         <div class="p-2 rounded-xl bg-amber-500/12 border border-amber-500/35 text-[11px] text-amber-800 dark:text-amber-300">
                             ⚠️ ${t('zenith_warning')}
                         </div>
@@ -867,16 +916,33 @@
                             ${session ? `
                                 <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
                                     <div class="flex items-center gap-1 flex-wrap">
+                                        <span class="text-slate-500 dark:text-slate-400 mr-0.5">${t('mount_mode_label')}:</span>
+                                        <button data-mount-mode="altaz" class="px-2 py-0.5 rounded-lg text-[10.5px] font-mono font-bold border transition ${state.mountMode === 'altaz' ? 'ssp-dir-active' : 'ssp-subcard text-slate-600 dark:text-slate-300'}">${t('mount_altaz')}</button>
+                                        <button data-mount-mode="eq" class="px-2 py-0.5 rounded-lg text-[10.5px] font-mono font-bold border transition ${state.mountMode === 'eq' ? 'ssp-dir-active' : 'ssp-subcard text-slate-600 dark:text-slate-300'}">${t('mount_eq')}</button>
+                                    </div>
+                                    <div class="flex items-center gap-1 flex-wrap">
                                         <span class="text-slate-500 dark:text-slate-400 mr-0.5">${t('session_dur_label')}:</span>
                                         ${durBtnsHtml}
                                     </div>
-                                    ${target.type !== 'moon' && target.type !== 'planet' ? `
-                                        <div class="flex items-center gap-1 flex-wrap">
-                                            <span class="text-slate-500 dark:text-slate-400 mr-0.5">${t('session_exp_label')}:</span>
-                                            ${expBtnsHtml}
-                                        </div>
-                                    ` : ''}
                                 </div>
+                                ${target.type !== 'moon' && target.type !== 'planet' ? `
+                                    <div class="flex items-center gap-1 flex-wrap text-[10.5px]">
+                                        <span class="text-slate-500 dark:text-slate-400 mr-0.5">${t('session_exp_label')}:</span>
+                                        ${expBtnsHtml}
+                                    </div>
+                                ` : ''}
+
+                                ${session.needsEqWarning ? `
+                                    <div class="px-2 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-[10.5px] text-amber-800 dark:text-amber-300">
+                                        ⚠️ ${t('eq_required_warning', { max: session.altAzMaxExp, scope: scope.name })}
+                                    </div>
+                                ` : ''}
+
+                                ${session.needsMosaic ? `
+                                    <div class="px-2 py-1.5 rounded-lg bg-sky-500/12 border border-sky-500/35 text-[10.5px] text-sky-800 dark:text-sky-300">
+                                        ${t(scope.brand === 'seestar' ? 'mosaic_tip_seestar' : scope.brand === 'dwarf' ? 'mosaic_tip_dwarf' : 'mosaic_tip_generic')}
+                                    </div>
+                                ` : ''}
 
                                 <div class="grid grid-cols-3 gap-1.5 text-center text-[10.5px]">
                                     <div class="ssp-subcard rounded-lg py-1.5 px-1">
@@ -934,6 +1000,14 @@
                         copyTextSafe(copyIdToken, t('session_id_copied', { id: copyIdToken }));
                     });
                 }
+                body.querySelectorAll('[data-mount-mode]').forEach((btn) => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        state.mountMode = btn.getAttribute('data-mount-mode') === 'eq' ? 'eq' : 'altaz';
+                        localStorage.setItem('dp_mount_mode', state.mountMode);
+                        renderTargetsList(targets, night);
+                    });
+                });
                 body.querySelectorAll('[data-session-dur]').forEach((btn) => {
                     btn.addEventListener('click', (e) => {
                         e.stopPropagation();
@@ -950,7 +1024,14 @@
                         renderTargetsList(targets, night);
                     });
                 });
-                const rotBtn = body.querySelector('[data-btn-rotate-fov]');
+                const collapseBtn = card.querySelector('[data-collapse-card]');
+                if (collapseBtn) {
+                    collapseBtn.addEventListener('click', () => {
+                        state.expandedTargetId = null;
+                        renderTargetsList(targets, night);
+                    });
+                }
+                const rotBtn = card.querySelector('[data-btn-rotate-fov]');
                 if (rotBtn) {
                     rotBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
@@ -958,7 +1039,15 @@
                         renderTargetsList(targets, night);
                     });
                 }
-                const zoomBtn = body.querySelector('[data-btn-zoom-fov]');
+                const zoomBox = card.querySelector('[data-btn-zoom-fov]');
+                if (zoomBox) {
+                    zoomBox.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        state.fovEnlarged = !state.fovEnlarged;
+                        renderTargetsList(targets, night);
+                    });
+                }
+                const zoomBtn = card.querySelector('[data-btn-zoom-fov-btn]');
                 if (zoomBtn) {
                     zoomBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
@@ -966,9 +1055,9 @@
                         renderTargetsList(targets, night);
                     });
                 }
-                const bgCanvas = body.querySelector(`canvas[data-thumb-bg-id="${target.id}"]`);
+                const bgCanvas = card.querySelector(`canvas[data-thumb-bg-id="${target.id}"]`);
                 if (bgCanvas) SSP.drawTargetThumbnail(bgCanvas, target, scope);
-                const dssImg = body.querySelector('img[data-dss-img]');
+                const dssImg = card.querySelector('img[data-dss-img]');
                 if (dssImg) {
                     dssImg.addEventListener('load', () => dssImg.classList.remove('opacity-0'));
                     dssImg.addEventListener('error', () => dssImg.classList.add('hidden'));
@@ -1080,10 +1169,56 @@
         const header = `Simple Sky Planner — ${scope.name} (${state.location.name} · ${getActiveProfile().name})`;
         const lines = chain.slots.map((s, i) => {
             const idCode = s.target.stellariumId || s.target.id;
-            const filterTxt = t(s.filterKey || 'session_filter_vis');
+            const filterTxt = t(s.filterKey || 'filter_custom_none');
             return `${i + 1}. ${SSP.formatTimeHHMM(s.start)}→${SSP.formatTimeHHMM(s.end)} · ${idCode} · ${s.expSec}s × ~${s.estFrames} · ${filterTxt} · 🧭 ${s.dirLabel}`;
         });
         copyTextSafe([header, ...lines].join('\n'), t('chain_copied'));
+    }
+
+    function shareTonightPlan() {
+        const night = state.nights[state.selectedDayIndex];
+        if (!night) return;
+        const scope = getScope();
+        const header = t('share_plan_header', {
+            scope: scope.name,
+            clear: night.clearPct,
+            moon: night.moonPct
+        });
+
+        let lines = [];
+        const chain = state.lastChainedPlan;
+        if (chain && Array.isArray(chain.slots) && chain.slots.length >= 2) {
+            lines = chain.slots.map((s, i) => {
+                const name = state.lang === 'es' ? s.target.name : s.target.nameEn;
+                const idCode = s.target.stellariumId || s.target.id;
+                const idSuffix = idCode && !name.includes(idCode) ? ` (${idCode})` : '';
+                return `${i + 1}. ${name}${idSuffix} — ${SSP.formatTimeHHMM(s.start)}–${SSP.formatTimeHHMM(s.end)} · ↑ ${s.peakAlt}°`;
+            });
+        } else {
+            const source = (state.lastDisplayedTargets && state.lastDisplayedTargets.length)
+                ? state.lastDisplayedTargets
+                : state.allEvaluatedTargets;
+            lines = source.slice(0, 3).map((tgt, i) => {
+                const name = state.lang === 'es' ? tgt.name : tgt.nameEn;
+                const idCode = tgt.stellariumId || tgt.id;
+                const idSuffix = idCode && !name.includes(idCode) ? ` (${idCode})` : '';
+                const win = (tgt.hasAnyUsable || tgt.hasOptimalWindow)
+                    ? `${SSP.formatTimeHHMM(tgt.windowStart)}–${SSP.formatTimeHHMM(tgt.windowEnd)}`
+                    : '—';
+                return `${i + 1}. ${name}${idSuffix} — ${win} · ↑ ${tgt.maxAlt}°`;
+            });
+        }
+
+        const text = [header, ...lines, '', t('share_plan_footer')].join('\n');
+        const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
+        if (navigator.share && isMobile) {
+            navigator.share({ title: 'Simple Sky Planner', text }).catch((err) => {
+                if (err && err.name === 'AbortError') return;
+                copyTextSafe(text, t('share_plan_copied'));
+            });
+            return;
+        }
+        copyTextSafe(text, t('share_plan_copied'));
     }
 
     function openCustomScopeModal() {
@@ -1151,20 +1286,21 @@
 
         document.querySelectorAll('[data-close-modal]').forEach((btn) => btn.addEventListener('click', closeAllModals));
 
-        // Unified 3-state theme cycle: light -> dark -> red -> light
-        document.getElementById('btn-cycle-theme').addEventListener('click', () => {
-            const order = ['light', 'dark', 'red'];
-            const next = order[(order.indexOf(state.themeMode) + 1) % order.length];
-            localStorage.setItem('dp_theme_mode', next);
-            applyThemeMode(next);
-            // Re-render radar if modal open
-            if (!document.getElementById('modal-horizon').classList.contains('hidden')) {
-                SSP.drawHorizonRadar(document.getElementById('horizon-radar-canvas'), state.horizonPoints, 96);
-            }
+        // Visible 3-button segmented theme toggle (light | dark | red)
+        document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const next = btn.getAttribute('data-set-theme');
+                localStorage.setItem('dp_theme_mode', next);
+                applyThemeMode(next);
+                if (!document.getElementById('modal-horizon').classList.contains('hidden')) {
+                    SSP.drawHorizonRadar(document.getElementById('horizon-radar-canvas'), state.horizonPoints, 96);
+                }
+            });
         });
 
-        document.getElementById('btn-toggle-lang').addEventListener('click', () => {
-            state.lang = state.lang === 'es' ? 'en' : 'es';
+        document.getElementById('lang-select').addEventListener('change', (e) => {
+            const val = e.target.value;
+            state.lang = SSP.SUPPORTED_LANGS.includes(val) ? val : 'en';
             localStorage.setItem('dp_lang', state.lang);
             applyStaticTranslations();
             render5DaysStrip();
@@ -1188,6 +1324,8 @@
         });
 
         document.getElementById('btn-copy-chain').addEventListener('click', copyChainedPlan);
+        const shareBtn = document.getElementById('btn-share-plan');
+        if (shareBtn) shareBtn.addEventListener('click', shareTonightPlan);
         document.getElementById('btn-toggle-events').addEventListener('click', () => {
             state.eventsExpanded = !state.eventsExpanded;
             document.getElementById('events-body').classList.toggle('hidden', !state.eventsExpanded);
@@ -1475,5 +1613,9 @@
         pushNavState();
         setupEvents();
         refreshAllData();
+
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
     });
 })(window);

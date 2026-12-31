@@ -5,20 +5,27 @@
     const SSP = (global.SSP = global.SSP || {});
 
     SSP.TELESCOPES = [
-        { id: 'dwarf_mini',   name: 'Dwarf Mini',      focal: 30, fovW: 2.13, fovH: 1.20, filter: 'none' },
-        { id: 'dwarf_2',      name: 'Dwarf II',        focal: 24, fovW: 3.19, fovH: 1.79, filter: 'none' },
-        { id: 'dwarf_3',      name: 'Dwarf 3',         focal: 35, fovW: 2.93, fovH: 1.65, filter: 'duoband' },
-        { id: 'dwarf_draco',  name: 'Dwarf Draco',     focal: 90, fovW: 1.65, fovH: 1.24, filter: 'duoband' },
-        { id: 'seestar_s30',  name: 'Seestar S30',     focal: 30, fovW: 2.13, fovH: 1.20, filter: 'lp' },
-        { id: 'seestar_s30p', name: 'Seestar S30 Pro', focal: 30, fovW: 3.99, fovH: 2.24, filter: 'duoband' },
-        { id: 'seestar_s50',  name: 'Seestar S50',     focal: 50, fovW: 1.28, fovH: 0.72, filter: 'lp' },
-        { id: 'seestar_s50p', name: 'Seestar S50 Pro', focal: 50, fovW: 1.28, fovH: 0.72, filter: 'lp' }
+        { id: 'dwarf_mini',   brand: 'dwarf',   altAzMaxExp: 15, name: 'Dwarf Mini',      focal: 30, fovW: 2.13, fovH: 1.20, filter: 'none' },
+        { id: 'dwarf_2',      brand: 'dwarf',   altAzMaxExp: 15, name: 'Dwarf II',        focal: 24, fovW: 3.19, fovH: 1.79, filter: 'none' },
+        { id: 'dwarf_3',      brand: 'dwarf',   altAzMaxExp: 15, name: 'Dwarf 3',         focal: 35, fovW: 2.93, fovH: 1.65, filter: 'duoband' },
+        { id: 'dwarf_draco',  brand: 'dwarf',   altAzMaxExp: 15, name: 'Dwarf Draco',     focal: 90, fovW: 1.65, fovH: 1.24, filter: 'duoband' },
+        { id: 'seestar_s30',  brand: 'seestar', altAzMaxExp: 10, name: 'Seestar S30',     focal: 30, fovW: 2.13, fovH: 1.20, filter: 'lp' },
+        { id: 'seestar_s30p', brand: 'seestar', altAzMaxExp: 10, name: 'Seestar S30 Pro', focal: 30, fovW: 3.99, fovH: 2.24, filter: 'duoband' },
+        { id: 'seestar_s50',  brand: 'seestar',    altAzMaxExp: 10, name: 'Seestar S50',          focal: 50,  fovW: 1.28, fovH: 0.72, filter: 'lp' },
+        { id: 'seestar_s50p', brand: 'seestar',    altAzMaxExp: 10, name: 'Seestar S50 Pro',      focal: 50,  fovW: 1.28, fovH: 0.72, filter: 'lp' },
+        { id: 'vespera_2',    brand: 'vaonis',     altAzMaxExp: 10, name: 'Vaonis Vespera II',    focal: 250, fovW: 2.50, fovH: 1.40, filter: 'duoband' },
+        { id: 'vespera_pro',  brand: 'vaonis',     altAzMaxExp: 10, name: 'Vaonis Vespera Pro',   focal: 250, fovW: 1.60, fovH: 1.60, filter: 'duoband' },
+        { id: 'evscope_2',    brand: 'unistellar', altAzMaxExp: 10, name: 'Unistellar eVscope 2', focal: 450, fovW: 0.78, fovH: 0.57, filter: 'none' },
+        { id: 'odyssey',      brand: 'unistellar', altAzMaxExp: 10, name: 'Unistellar Odyssey',   focal: 320, fovW: 0.75, fovH: 0.56, filter: 'none' },
+        { id: 'origin',       brand: 'celestron',  altAzMaxExp: 15, name: 'Celestron Origin',     focal: 335, fovW: 1.27, fovH: 0.85, filter: 'none' }
     ];
 
     SSP.getActiveScope = function (scopeId, customScope) {
         if (scopeId === 'custom' && customScope && customScope.fovW > 0 && customScope.fovH > 0) {
             return {
                 id: 'custom',
+                brand: 'custom',
+                altAzMaxExp: 15,
                 name: customScope.name || 'Custom',
                 focal: customScope.focal || 0,
                 fovW: Number(customScope.fovW),

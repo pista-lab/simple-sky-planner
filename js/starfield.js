@@ -1,4 +1,4 @@
-/* Simple Sky Planner — Lightweight Dynamic Starry Sky Canvas */
+/* Simple Sky Planner — Dynamic Starry Sky Canvas (high visibility in Night & Red modes) */
 (function (global) {
     'use strict';
 
@@ -23,19 +23,20 @@
     ];
 
     function initStars() {
-        const count = Math.min(130, Math.max(85, Math.round((width * height) / 9500)));
+        const count = Math.min(185, Math.max(125, Math.round((width * height) / 6800)));
         stars = [];
         for (let i = 0; i < count; i++) {
             const depth = Math.random();
             stars.push({
                 x: Math.random() * width,
                 y: Math.random() * height,
-                r: 0.55 + depth * 1.35,
-                baseAlpha: 0.28 + depth * 0.62,
-                twinkleSpeed: 0.4 + Math.random() * 1.3,
+                r: 0.65 + depth * 1.55,
+                baseAlpha: 0.42 + depth * 0.56,
+                glow: depth > 0.86,
+                twinkleSpeed: 0.5 + Math.random() * 1.4,
                 phase: Math.random() * Math.PI * 2,
-                vx: (Math.random() - 0.5) * 0.045 * (0.4 + depth),
-                vy: (0.015 + Math.random() * 0.03) * (0.4 + depth),
+                vx: (Math.random() - 0.5) * 0.055 * (0.4 + depth),
+                vy: (0.018 + Math.random() * 0.036) * (0.4 + depth),
                 tint: STAR_TINTS[i % STAR_TINTS.length]
             });
         }
@@ -56,20 +57,20 @@
     }
 
     function spawnShootingStar(now) {
-        const startX = width * (0.1 + Math.random() * 0.75);
-        const startY = height * (0.04 + Math.random() * 0.35);
-        const angle = (22 + Math.random() * 24) * Math.PI / 180;
-        const speed = 5.5 + Math.random() * 3.5;
+        const startX = width * (0.08 + Math.random() * 0.78);
+        const startY = height * (0.04 + Math.random() * 0.42);
+        const angle = (18 + Math.random() * 28) * Math.PI / 180;
+        const speed = 6.2 + Math.random() * 3.8;
         shootingStar = {
             x: startX,
             y: startY,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
             life: 0,
-            maxLife: 42 + Math.floor(Math.random() * 20),
-            len: 55 + Math.random() * 45
+            maxLife: 46 + Math.floor(Math.random() * 20),
+            len: 70 + Math.random() * 55
         };
-        nextShootAt = now + 16000 + Math.random() * 10000;
+        nextShootAt = now + 8000 + Math.random() * 6000;
     }
 
     function drawFrame(now, animate) {
@@ -86,8 +87,19 @@
                 if (s.x > width + 2) s.x = -2;
                 if (s.y > height + 2) s.y = -2;
             }
-            const twinkle = animate ? (0.68 + 0.32 * Math.sin(sec * s.twinkleSpeed + s.phase)) : 1;
-            const alpha = s.baseAlpha * twinkle;
+            const twinkle = animate ? (0.62 + 0.38 * Math.sin(sec * s.twinkleSpeed + s.phase)) : 1;
+            const alpha = Math.min(1, s.baseAlpha * twinkle);
+
+            if (s.glow) {
+                const halo = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 3.6);
+                halo.addColorStop(0, `rgba(${s.tint}, ${(alpha * 0.55).toFixed(3)})`);
+                halo.addColorStop(1, `rgba(${s.tint}, 0)`);
+                ctx.fillStyle = halo;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r * 3.6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
             ctx.fillStyle = `rgba(${s.tint}, ${alpha.toFixed(3)})`;
             ctx.beginPath();
             ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -103,20 +115,26 @@
                 shootingStar.y += shootingStar.vy;
                 shootingStar.life++;
                 const progress = shootingStar.life / shootingStar.maxLife;
-                const alpha = Math.sin(progress * Math.PI) * 0.72;
+                const alpha = Math.sin(progress * Math.PI) * 0.92;
                 const mag = Math.hypot(shootingStar.vx, shootingStar.vy);
                 const tailX = shootingStar.x - (shootingStar.vx / mag) * shootingStar.len;
                 const tailY = shootingStar.y - (shootingStar.vy / mag) * shootingStar.len;
 
                 const grad = ctx.createLinearGradient(tailX, tailY, shootingStar.x, shootingStar.y);
                 grad.addColorStop(0, 'rgba(186,230,253,0)');
+                grad.addColorStop(0.7, `rgba(186,230,253,${(alpha * 0.55).toFixed(3)})`);
                 grad.addColorStop(1, `rgba(255,255,255,${alpha.toFixed(3)})`);
                 ctx.strokeStyle = grad;
-                ctx.lineWidth = 1.4;
+                ctx.lineWidth = 1.9;
                 ctx.beginPath();
                 ctx.moveTo(tailX, tailY);
                 ctx.lineTo(shootingStar.x, shootingStar.y);
                 ctx.stroke();
+
+                ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+                ctx.beginPath();
+                ctx.arc(shootingStar.x, shootingStar.y, 1.8, 0, Math.PI * 2);
+                ctx.fill();
 
                 if (shootingStar.life >= shootingStar.maxLife) shootingStar = null;
             }
@@ -152,7 +170,7 @@
         }
         if (!running) {
             running = true;
-            if (!nextShootAt) nextShootAt = performance.now() + 9000 + Math.random() * 8000;
+            if (!nextShootAt) nextShootAt = performance.now() + 3500 + Math.random() * 4500;
             rafId = requestAnimationFrame(loop);
         }
     }

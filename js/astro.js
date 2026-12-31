@@ -688,25 +688,45 @@
     };
 
     SSP.getRecommendedFilterKey = function (target, scope) {
-        if (target && target.type === 'nebula' && target.shape !== 'nebula_dark') {
-            if (scope && scope.filter === 'duoband') return 'session_filter_duoband';
-            if (scope && scope.filter === 'lp') return 'session_filter_lp';
+        const isEmission = target && target.type === 'nebula' && target.shape !== 'nebula_dark';
+        const brand = scope && scope.brand ? scope.brand : 'custom';
+        if (brand === 'dwarf') {
+            return (isEmission && scope.filter === 'duoband') ? 'filter_dwarf_duoband' : 'filter_dwarf_astro';
         }
-        return 'session_filter_vis';
+        if (brand === 'seestar') {
+            return isEmission ? 'filter_seestar_lp' : 'filter_seestar_ircut';
+        }
+        if (isEmission) {
+            if (scope && scope.filter === 'duoband') return 'filter_custom_duoband';
+            if (scope && scope.filter === 'lp') return 'filter_custom_lp';
+        }
+        return 'filter_custom_none';
     };
 
     /**
      * Computes a practical Dwarf/Seestar schedule inside the target's best clear block:
-     * picks the peak-centered slice matching desiredHours, computes realistic frame count
+     * picks the peak-centered slice matching desiredHours, respects Alt-Az vs EQ exposure
+     * rules, flags Mosaic when larger than native FOV, computes realistic frame count
      * (82% efficiency after dithering/calibration/rejects), and identifies the real stop reason.
      */
-    SSP.computeSessionPlan = function (target, night, desiredHours, expSecOverride, scope) {
+    SSP.computeSessionPlan = function (target, night, desiredHours, expSecOverride, scope, mountMode) {
         const pts = target.curvePoints || [];
-        const defaultExp = target.exp && !target.exp.includes('/')
-            ? (parseInt(target.exp, 10) || 20)
-            : 20;
+        const mode = mountMode === 'eq' ? 'eq' : 'altaz';
+        const altAzMaxExp = (scope && scope.altAzMaxExp) ? scope.altAzMaxExp : 15;
+        const defaultExp = mode === 'eq'
+            ? (target.exp && !target.exp.includes('/') ? (parseInt(target.exp, 10) || 30) : 30)
+            : altAzMaxExp;
         const expSec = Number(expSecOverride) > 0 ? Number(expSecOverride) : defaultExp;
         const filterKey = SSP.getRecommendedFilterKey(target, scope);
+        const needsEqWarning = mode === 'altaz' && target.type !== 'moon' && target.type !== 'planet' && expSec > altAzMaxExp;
+        const needsMosaic = Boolean(
+            scope &&
+            target.type !== 'moon' &&
+            target.type !== 'planet' &&
+            target.type !== 'conjunction' &&
+            target.type !== 'comet' &&
+            (target.sizeW > scope.fovW * 60 * 1.05 || target.sizeH > scope.fovH * 60 * 1.05)
+        );
 
         if (!pts.length) return null;
 
@@ -780,6 +800,10 @@
             durationMin,
             estFrames,
             expSec,
+            altAzMaxExp,
+            mountMode: mode,
+            needsEqWarning,
+            needsMosaic,
             filterKey,
             reasonType,
             limitTime,

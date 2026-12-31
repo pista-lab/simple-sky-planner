@@ -1,4 +1,4 @@
-/* Simple Sky Planner — 3-State Theme (Día / Noche estrellada / Rojo nocturno) */
+/* Simple Sky Planner — 3-State Theme (Day / Starry Night / Red Astronomy) + Safe Areas */
 
 :root {
     --ssp-bg: #f1f5f9;
@@ -7,7 +7,7 @@
     --ssp-border: rgba(15, 23, 42, 0.10);
     --ssp-border-strong: rgba(15, 23, 42, 0.18);
 
-    /* Chart theme tokens — LIGHT (Día) */
+    /* Chart theme tokens — LIGHT (Day) */
     --chart-bg: #f8fafc;
     --chart-border: rgba(15, 23, 42, 0.10);
     --chart-grid: rgba(100, 116, 139, 0.22);
@@ -23,22 +23,23 @@
 
 html.dark {
     --ssp-bg: #050811;
-    --ssp-card: rgba(11, 17, 32, 0.78);
-    --ssp-card-soft: rgba(8, 13, 25, 0.74);
-    --ssp-border: rgba(148, 163, 184, 0.16);
-    --ssp-border-strong: rgba(148, 163, 184, 0.28);
+    /* Translucent glass so starry sky & shooting stars shine visibly behind cards */
+    --ssp-card: rgba(10, 16, 30, 0.56);
+    --ssp-card-soft: rgba(7, 12, 24, 0.50);
+    --ssp-border: rgba(148, 163, 184, 0.20);
+    --ssp-border-strong: rgba(148, 163, 184, 0.32);
 
-    /* Chart theme tokens — DARK (Noche / Rojo) */
-    --chart-bg: rgba(7, 12, 24, 0.85);
-    --chart-border: rgba(148, 163, 184, 0.16);
+    /* Chart theme tokens — DARK (Night / Red) */
+    --chart-bg: rgba(6, 11, 22, 0.62);
+    --chart-border: rgba(148, 163, 184, 0.18);
     --chart-grid: rgba(148, 163, 184, 0.18);
-    --chart-text: #94a3b8;
+    --chart-text: #cbd5e1;
     --chart-twilight: rgba(99, 102, 241, 0.16);
-    --chart-horizon-fill: rgba(51, 65, 85, 0.36);
-    --chart-horizon-stroke: rgba(148, 163, 184, 0.48);
-    --chart-pill-bg: rgba(15, 23, 42, 0.92);
-    --chart-pill-text: #e2e8f0;
-    --chart-pill-border: rgba(148, 163, 184, 0.32);
+    --chart-horizon-fill: rgba(51, 65, 85, 0.38);
+    --chart-horizon-stroke: rgba(148, 163, 184, 0.52);
+    --chart-pill-bg: rgba(10, 16, 30, 0.92);
+    --chart-pill-text: #f1f5f9;
+    --chart-pill-border: rgba(148, 163, 184, 0.36);
     --chart-dot-stroke: #090e1a;
 }
 
@@ -57,11 +58,11 @@ html:not(.dark) body {
 }
 
 html.dark body {
-    background-color: #050811;
+    background-color: #040710;
     background-image:
-        radial-gradient(ellipse 80% 45% at 50% -8%, rgba(56, 189, 248, 0.10), transparent 65%),
-        radial-gradient(ellipse 55% 42% at 88% 18%, rgba(16, 185, 129, 0.06), transparent 60%),
-        radial-gradient(ellipse 65% 48% at 12% 38%, rgba(99, 102, 241, 0.06), transparent 62%);
+        radial-gradient(ellipse 85% 48% at 50% -10%, rgba(56, 189, 248, 0.11), transparent 65%),
+        radial-gradient(ellipse 58% 44% at 88% 20%, rgba(16, 185, 129, 0.06), transparent 62%),
+        radial-gradient(ellipse 68% 50% at 10% 42%, rgba(99, 102, 241, 0.07), transparent 64%);
     background-attachment: fixed;
     color: #f1f5f9;
 }
@@ -69,6 +70,14 @@ html.dark body {
 /* Red Night-Vision mode (always paired with .dark) */
 html.dark.red-night body {
     filter: sepia(100%) hue-rotate(-52deg) saturate(380%) brightness(0.72);
+}
+
+/* Safe-area insets for iPhone notch / Dynamic Island / home indicator */
+.ssp-safe-top {
+    padding-top: max(0.625rem, env(safe-area-inset-top));
+}
+.ssp-safe-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 /* Keep main UI above the starry canvas */
@@ -84,9 +93,9 @@ html.dark.red-night body {
     box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05);
 }
 html.dark .ssp-card {
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .ssp-subcard {
@@ -98,12 +107,57 @@ html.dark .ssp-card {
 .ssp-header {
     background: rgba(255, 255, 255, 0.94);
     border-bottom: 1px solid rgba(15, 23, 42, 0.10);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 html.dark .ssp-header {
-    background: rgba(6, 10, 20, 0.84);
-    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(5, 9, 20, 0.72);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+/* 3-State Segmented Theme Toggle (Day | Night | Red) */
+.ssp-theme-seg {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 0.75rem;
+    background: rgba(226, 232, 240, 0.85);
+    border: 1px solid rgba(15, 23, 42, 0.12);
+}
+html.dark .ssp-theme-seg {
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+}
+.ssp-theme-btn {
+    width: 1.75rem;
+    height: 1.6rem;
+    border-radius: 0.55rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    line-height: 1;
+    transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+    opacity: 0.62;
+}
+.ssp-theme-btn:hover {
+    opacity: 0.95;
+}
+.ssp-theme-btn.is-active {
+    opacity: 1;
+    transform: scale(1.02);
+}
+.ssp-theme-btn[data-set-theme="light"].is-active {
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+}
+.ssp-theme-btn[data-set-theme="dark"].is-active {
+    background: rgba(56, 189, 248, 0.26);
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.55);
+}
+.ssp-theme-btn[data-set-theme="red"].is-active {
+    background: rgba(239, 68, 68, 0.28);
+    box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.65);
 }
 
 /* Theme-aware chart box */
@@ -114,12 +168,12 @@ html.dark .ssp-header {
 
 /* 5-day forecast clarity: emerald tint for good nights, soft dim for poor, sky-blue ring for selected */
 .ssp-day-good {
-    background: rgba(16, 185, 129, 0.09);
+    background: rgba(16, 185, 129, 0.10);
     border-color: rgba(16, 185, 129, 0.38);
 }
 html.dark .ssp-day-good {
-    background: linear-gradient(180deg, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0.06) 100%);
-    border-color: rgba(16, 185, 129, 0.40);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.18) 0%, rgba(16, 185, 129, 0.06) 100%);
+    border-color: rgba(16, 185, 129, 0.42);
 }
 .ssp-day-poor {
     opacity: 0.68;
@@ -141,7 +195,7 @@ html.dark .ssp-day-active {
     border-color: #0f172a !important;
 }
 html.dark .ssp-dir-active {
-    background: rgba(56, 189, 248, 0.20);
+    background: rgba(56, 189, 248, 0.22);
     color: #bae6fd;
     border-color: rgba(56, 189, 248, 0.60) !important;
 }
@@ -152,8 +206,8 @@ html.dark .ssp-dir-active {
     -webkit-appearance: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 0.65rem center;
-    padding-right: 1.85rem;
+    background-position: right 0.55rem center;
+    padding-right: 1.6rem;
 }
 
 /* Sliders */
@@ -185,8 +239,8 @@ html.dark input[type=range]::-webkit-slider-runnable-track {
 
 /* Red button state */
 .ssp-red-active {
-    background: rgba(239, 68, 68, 0.22) !important;
-    border-color: rgba(239, 68, 68, 0.75) !important;
+    background: rgba(239, 68, 68, 0.24) !important;
+    border-color: rgba(239, 68, 68, 0.78) !important;
     color: #fca5a5 !important;
 }
 
