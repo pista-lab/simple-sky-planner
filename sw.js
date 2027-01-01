@@ -1,11 +1,11 @@
 /* Simple Sky Planner — Lightweight Offline Service Worker */
-const CACHE_NAME = 'ssp-v6';
+const CACHE_NAME = 'ssp-v7';
 
 const APP_SHELL = [
     './',
     './index.html',
     './horizon_mapper.html',
-    './manifest.json?v=3',
+    './manifest.json?v=4',
     './css/styles.css',
     './js/i18n.js',
     './js/catalog.js',
@@ -13,11 +13,11 @@ const APP_SHELL = [
     './js/charts.js',
     './js/starfield.js',
     './js/app.js',
-    './icon-192.png?v=3',
-    './icon-512.png?v=3',
-    './icon-maskable-192.png?v=3',
-    './icon-maskable-512.png?v=3',
-    './apple-touch-icon.png?v=3'
+    './icon-192.png?v=4',
+    './icon-512.png?v=4',
+    './icon-192-maskable.png?v=4',
+    './icon-512-maskable.png?v=4',
+    './apple-touch-icon.png?v=4'
 ];
 
 self.addEventListener('install', (event) => {

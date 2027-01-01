@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./icon-192.png?v=3" alt="Simple Sky Planner icon" width="96" height="96" style="border-radius: 22px;" />
+<img src="./icon-192.png?v=4" alt="Simple Sky Planner icon" width="96" height="96" style="border-radius: 22px;" />
 
 # Simple Sky Planner
 
