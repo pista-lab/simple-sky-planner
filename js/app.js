@@ -573,10 +573,6 @@
         const topList = filtered.slice(0, 10);
         state.lastDisplayedTargets = topList;
 
-        if (!state.autoExpandedOnce && topList.length > 0) {
-            state.expandedTargetId = topList[0].id;
-            state.autoExpandedOnce = true;
-        }
         renderTargetsList(topList, night);
     }
 
@@ -648,7 +644,12 @@
                             🧭 ${target.trajectoryLabel} · ${windowText}
                         </div>
                     </div>
-                    <span class="font-mono font-bold text-[11px] shrink-0 ${metric.textCls}">${metric.text}</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="font-mono font-bold text-[11px] ${metric.textCls}">${metric.text}</span>
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
                 `;
                 row.addEventListener('click', () => {
                     state.expandedTargetId = target.id;
@@ -672,102 +673,112 @@
                     ? `<span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/85 text-slate-950">${t('mosaic_badge')}</span>`
                     : '';
 
+                const collapseChevronHtml = `<svg class="w-4 h-4 text-slate-400 rotate-180 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>`;
+                const fovChipHtml = dssInfo && !state.fovEnlarged
+                    ? `<span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md bg-slate-200/60 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border border-slate-300/70 dark:border-slate-700/70">FOV ${dssInfo.fovW.toFixed(2)}°×${dssInfo.fovH.toFixed(2)}°</span>`
+                    : '';
+                const badgesStripHtml = `
+                    <div class="px-3 pb-2.5 flex flex-wrap items-center gap-1.5">
+                        ${nowBadgeHtml}
+                        <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200">${windowText}</span>
+                        <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md border ${statusBadgeCls}">${statusBadgeText}</span>
+                        ${target.hasDarkNightBadge ? `<span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/18 text-indigo-600 dark:text-indigo-300 border border-indigo-500/35">${t('faint_boost_badge')}</span>` : ''}
+                        ${fovChipHtml}
+                        ${mosaicBadgeChip}
+                    </div>
+                `;
+
                 const header = document.createElement('div');
-                header.className = 'w-full p-3 flex items-start gap-3 text-left';
+                header.className = 'w-full';
 
                 if (dssInfo && !state.fovEnlarged) {
                     header.innerHTML = `
-                        <div data-btn-zoom-fov title="${fovTitle}"
-                             class="w-[124px] sm:w-[174px] md:w-[228px] aspect-[3/2] shrink-0 relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/90 bg-[#050811] shadow-sm cursor-pointer">
-                            <canvas data-thumb-bg-id="${target.id}" class="absolute inset-0 w-full h-full object-fill opacity-85"></canvas>
-                            <img data-dss-img src="${dssInfo.url}" alt="${displayName}" loading="lazy"
-                                 class="absolute inset-0 w-full h-full object-fill opacity-0 transition-opacity duration-300" />
-                            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                <div class="border-[1.5px] md:border-2 border-rose-500/90 shadow-[0_0_0_999px_rgba(2,6,23,0.32)]"
-                                     style="width:${dssInfo.boxWPct.toFixed(1)}%;height:${dssInfo.boxHPct.toFixed(1)}%;"></div>
+                        <div class="p-3 pb-2 flex items-start gap-3 text-left">
+                            <div data-btn-zoom-fov title="${fovTitle}"
+                                 class="w-[120px] sm:w-[174px] md:w-[228px] aspect-[3/2] shrink-0 relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/90 bg-[#050811] shadow-sm cursor-pointer">
+                                <canvas data-thumb-bg-id="${target.id}" class="absolute inset-0 w-full h-full object-fill opacity-85"></canvas>
+                                <img data-dss-img src="${dssInfo.url}" alt="${displayName}" loading="lazy"
+                                     class="absolute inset-0 w-full h-full object-fill opacity-0 transition-opacity duration-300" />
+                                <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                    <div class="border-[1.5px] md:border-2 border-rose-500/90 shadow-[0_0_0_999px_rgba(2,6,23,0.32)]"
+                                         style="width:${dssInfo.boxWPct.toFixed(1)}%;height:${dssInfo.boxHPct.toFixed(1)}%;"></div>
+                                </div>
+                                <span class="absolute top-1 left-1 text-[9px] font-mono font-bold px-1 rounded bg-amber-500 text-slate-950 leading-tight shadow-sm">${rankLabel}</span>
+                                ${session && session.needsMosaic ? `<span title="${t('mosaic_badge')}" class="absolute top-1 right-1 text-[9px] px-1 rounded bg-amber-500/90 text-slate-950 leading-tight shadow-sm">🧩</span>` : ''}
+                                <div class="absolute bottom-1 right-1 flex items-center gap-1">
+                                    <button type="button" data-btn-rotate-fov data-i18n-title="fov_rotate_title" title="${t('fov_rotate_title')}"
+                                            class="px-1.5 py-0.5 rounded bg-slate-950/80 hover:bg-slate-900 text-[9.5px] font-mono font-bold text-sky-300 border border-slate-700/80 leading-tight">
+                                        ↻ 90°
+                                    </button>
+                                    <button type="button" data-btn-zoom-fov-btn title="${fovTitle}"
+                                            class="px-1.5 py-0.5 rounded bg-slate-950/80 hover:bg-slate-900 text-[9.5px] font-mono font-bold text-slate-200 border border-slate-700/80 leading-tight">
+                                        +
+                                    </button>
+                                </div>
                             </div>
-                            <span class="absolute top-1 left-1 text-[9px] font-mono font-bold px-1 rounded bg-amber-500 text-slate-950 leading-tight shadow-sm">${rankLabel}</span>
-                            ${session && session.needsMosaic ? `<span title="${t('mosaic_badge')}" class="absolute top-1 right-1 text-[9px] px-1 rounded bg-amber-500/90 text-slate-950 leading-tight shadow-sm">🧩</span>` : ''}
-                            <div class="absolute bottom-1 right-1 flex items-center gap-1">
-                                <button type="button" data-btn-rotate-fov data-i18n-title="fov_rotate_title" title="${t('fov_rotate_title')}"
-                                        class="px-1.5 py-0.5 rounded bg-slate-950/80 hover:bg-slate-900 text-[9.5px] font-mono font-bold text-sky-300 border border-slate-700/80 leading-tight">
-                                    ↻ 90°
-                                </button>
-                                <button type="button" data-btn-zoom-fov-btn title="${fovTitle}"
-                                        class="px-1.5 py-0.5 rounded bg-slate-950/80 hover:bg-slate-900 text-[9.5px] font-mono font-bold text-slate-200 border border-slate-700/80 leading-tight">
-                                    +
-                                </button>
-                            </div>
-                        </div>
 
-                        <div data-collapse-card class="flex-1 min-w-0 cursor-pointer transition active:opacity-90">
-                            <div class="flex items-start justify-between gap-2">
-                                <h4 class="text-sm font-bold leading-snug text-slate-900 dark:text-white line-clamp-2">${displayName}<span class="font-normal text-xs text-slate-500 dark:text-slate-400">${shortId}</span></h4>
-                                <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${metric.badgeCls}">
-                                    ${metric.pillText}
-                                </span>
-                            </div>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                                ${typeLabel}${target.type !== 'moon' ? ` · ${t('mag_label')} ${target.mag}` : ''} · ${target.sizeW}'×${target.sizeH}' · ${t('moon_sep')}: ${target.moonSep}°
-                            </p>
-                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                                ${nowBadgeHtml}
-                                <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200">${windowText}</span>
-                                <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md border ${statusBadgeCls}">${statusBadgeText}</span>
-                                ${target.hasDarkNightBadge ? `<span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/18 text-indigo-600 dark:text-indigo-300 border border-indigo-500/35">${t('faint_boost_badge')}</span>` : ''}
-                                <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md bg-slate-200/60 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border border-slate-300/70 dark:border-slate-700/70">FOV ${dssInfo.fovW.toFixed(2)}°×${dssInfo.fovH.toFixed(2)}°</span>
-                                ${mosaicBadgeChip}
+                            <div data-collapse-card class="flex-1 min-w-0 cursor-pointer transition active:opacity-90">
+                                <div class="flex items-start justify-between gap-1.5">
+                                    <h4 class="text-sm font-bold leading-snug text-slate-900 dark:text-white">${displayName}<span class="font-normal text-xs text-slate-500 dark:text-slate-400">${shortId}</span></h4>
+                                    ${collapseChevronHtml}
+                                </div>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                    ${typeLabel}${target.type !== 'moon' ? ` · ${t('mag_label')} ${target.mag}` : ''} · ${target.sizeW}'×${target.sizeH}' · ${t('moon_sep')}: ${target.moonSep}°
+                                </p>
+                                <div class="mt-1.5">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${metric.badgeCls}">
+                                        ${metric.pillText}
+                                    </span>
+                                </div>
                             </div>
                         </div>
+                        ${badgesStripHtml}
                     `;
                 } else if (dssInfo && state.fovEnlarged) {
                     header.innerHTML = `
-                        <div data-collapse-card class="flex-1 min-w-0 cursor-pointer transition active:opacity-90">
-                            <div class="flex items-start justify-between gap-2">
+                        <div data-collapse-card class="p-3 pb-2 cursor-pointer transition active:opacity-90">
+                            <div class="flex items-start justify-between gap-1.5">
                                 <div class="flex items-start gap-2 min-w-0">
                                     <span class="shrink-0 mt-0.5 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 leading-tight">${rankLabel}</span>
-                                    <h4 class="text-sm font-bold leading-snug text-slate-900 dark:text-white line-clamp-2">${displayName}<span class="font-normal text-xs text-slate-500 dark:text-slate-400">${shortId}</span></h4>
+                                    <h4 class="text-sm font-bold leading-snug text-slate-900 dark:text-white">${displayName}<span class="font-normal text-xs text-slate-500 dark:text-slate-400">${shortId}</span></h4>
                                 </div>
-                                <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${metric.badgeCls}">
-                                    ${metric.pillText}
-                                </span>
+                                ${collapseChevronHtml}
                             </div>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                                 ${typeLabel}${target.type !== 'moon' ? ` · ${t('mag_label')} ${target.mag}` : ''} · ${target.sizeW}'×${target.sizeH}' · ${t('moon_sep')}: ${target.moonSep}°
                             </p>
-                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                                ${nowBadgeHtml}
-                                <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200">${windowText}</span>
-                                <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md border ${statusBadgeCls}">${statusBadgeText}</span>
-                                ${target.hasDarkNightBadge ? `<span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/18 text-indigo-600 dark:text-indigo-300 border border-indigo-500/35">${t('faint_boost_badge')}</span>` : ''}
-                                ${mosaicBadgeChip}
+                            <div class="mt-1.5">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${metric.badgeCls}">
+                                    ${metric.pillText}
+                                </span>
                             </div>
                         </div>
+                        ${badgesStripHtml}
                     `;
                 } else {
                     header.innerHTML = `
-                        <div class="w-[104px] sm:w-[132px] md:w-[156px] aspect-[3/2] shrink-0 relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/90 shadow-sm">
-                            <canvas data-thumb-id="${target.id}" class="block w-full h-full object-fill"></canvas>
-                            <span class="absolute top-1 left-1 text-[9px] font-mono font-bold px-1 rounded bg-amber-500 text-slate-950 leading-tight shadow-sm">${rankLabel}</span>
-                        </div>
+                        <div class="p-3 pb-2 flex items-start gap-3 text-left">
+                            <div class="w-[100px] sm:w-[132px] md:w-[156px] aspect-[3/2] shrink-0 relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700/90 shadow-sm">
+                                <canvas data-thumb-id="${target.id}" class="block w-full h-full object-fill"></canvas>
+                                <span class="absolute top-1 left-1 text-[9px] font-mono font-bold px-1 rounded bg-amber-500 text-slate-950 leading-tight shadow-sm">${rankLabel}</span>
+                            </div>
 
-                        <div data-collapse-card class="flex-1 min-w-0 cursor-pointer transition active:opacity-90">
-                            <div class="flex items-start justify-between gap-2">
-                                <h4 class="text-sm font-bold leading-snug text-slate-900 dark:text-white line-clamp-2">${displayName}<span class="font-normal text-xs text-slate-500 dark:text-slate-400">${shortId}</span></h4>
-                                <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${metric.badgeCls}">
-                                    ${metric.pillText}
-                                </span>
-                            </div>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                                ${typeLabel}${target.type !== 'moon' ? ` · ${t('mag_label')} ${target.mag}` : ''} · ${target.sizeW}'×${target.sizeH}' · ${t('moon_sep')}: ${target.moonSep}°
-                            </p>
-                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                                ${nowBadgeHtml}
-                                <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200">${windowText}</span>
-                                <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md border ${statusBadgeCls}">${statusBadgeText}</span>
-                                ${target.hasDarkNightBadge ? `<span class="text-[9.5px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/18 text-indigo-600 dark:text-indigo-300 border border-indigo-500/35">${t('faint_boost_badge')}</span>` : ''}
+                            <div data-collapse-card class="flex-1 min-w-0 cursor-pointer transition active:opacity-90">
+                                <div class="flex items-start justify-between gap-1.5">
+                                    <h4 class="text-sm font-bold leading-snug text-slate-900 dark:text-white">${displayName}<span class="font-normal text-xs text-slate-500 dark:text-slate-400">${shortId}</span></h4>
+                                    ${collapseChevronHtml}
+                                </div>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                    ${typeLabel}${target.type !== 'moon' ? ` · ${t('mag_label')} ${target.mag}` : ''} · ${target.sizeW}'×${target.sizeH}' · ${t('moon_sep')}: ${target.moonSep}°
+                                </p>
+                                <div class="mt-1.5">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${metric.badgeCls}">
+                                        ${metric.pillText}
+                                    </span>
+                                </div>
                             </div>
                         </div>
+                        ${badgesStripHtml}
                     `;
                 }
                 card.appendChild(header);
@@ -855,33 +866,18 @@
                 body.className = 'px-3 pb-3 space-y-2.5 text-xs';
                 body.innerHTML = `
                     <!-- Orientation bar for balcony placement -->
-                    <div class="ssp-chart-box rounded-xl px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-                        <span class="font-bold text-sky-600 dark:text-sky-300">🧭 ${target.trajectoryLabel}</span>
-                        <span class="text-slate-500 dark:text-slate-400">
-                            ${t('traj_start')}: <strong class="text-slate-800 dark:text-slate-200">${target.startDir}</strong> (${target.startAz}°) ·
-                            ${t('traj_peak')}: <strong class="text-slate-800 dark:text-slate-200">${target.peakDir}</strong> (${target.peakAz}°) ·
-                            ${t('traj_end')}: <strong class="text-slate-800 dark:text-slate-200">${target.endDir}</strong> (${target.endAz}°)
-                        </span>
+                    <div class="ssp-chart-box rounded-xl px-2.5 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-mono">
+                        <span class="font-bold text-sky-600 dark:text-sky-300 whitespace-nowrap">🧭 ${target.trajectoryLabel}</span>
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-500 dark:text-slate-400">
+                            <span class="whitespace-nowrap">${t('traj_start')}: <strong class="text-slate-800 dark:text-slate-200">${target.startDir}</strong> (${target.startAz}°)</span>
+                            <span class="whitespace-nowrap">· ${t('traj_peak')}: <strong class="text-slate-800 dark:text-slate-200">${target.peakDir}</strong> (${target.peakAz}°)</span>
+                            <span class="whitespace-nowrap">· ${t('traj_end')}: <strong class="text-slate-800 dark:text-slate-200">${target.endDir}</strong> (${target.endAz}°)</span>
+                        </div>
                     </div>
 
                     ${framingBoxHtml}
 
                     ${SSP.buildAltitudeBellCurveSVG(target, state.lang)}
-
-                    <div class="grid grid-cols-3 gap-2">
-                        <div class="py-2 px-1.5 rounded-xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-center">
-                            <div class="text-[10px] text-slate-500 dark:text-slate-400">${t('best_time')}</div>
-                            <div class="font-mono font-bold text-xs text-sky-600 dark:text-sky-300 mt-0.5">${SSP.formatTimeHHMM(target.peakTime)}</div>
-                        </div>
-                        <div class="py-2 px-1.5 rounded-xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-center">
-                            <div class="text-[10px] text-slate-500 dark:text-slate-400">${t('max_alt')}</div>
-                            <div class="font-mono font-bold text-xs mt-0.5">${target.maxAlt}°</div>
-                        </div>
-                        <div class="py-2 px-1.5 rounded-xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-center">
-                            <div class="text-[10px] text-slate-500 dark:text-slate-400">${t('usable_time')}</div>
-                            <div class="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">${target.hasOptimalWindow ? usableFormatted : '—'}</div>
-                        </div>
-                    </div>
 
                     ${shortCloudHtml}
 
@@ -900,14 +896,16 @@
                     <!-- Practical Dwarf / Seestar Schedule Card (collapsed by default) -->
                     <div class="rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-800 overflow-hidden">
                         <div class="px-2.5 py-2 flex items-center justify-between gap-2">
-                            <button data-toggle-session class="flex items-center gap-1.5 min-w-0 flex-1 text-left">
-                                <span class="text-[11px] font-bold text-slate-900 dark:text-white truncate">🔭 ${t('session_title', { scope: scope.name })}</span>
-                                ${session ? `<span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 shrink-0">${SSP.formatTimeHHMM(session.start)}→${SSP.formatTimeHHMM(session.end)} · ~${session.estFrames}</span>` : ''}
-                                <svg data-session-chevron class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${state.sessionOpenByTarget[target.id] ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <button data-toggle-session class="flex items-center justify-between gap-2 min-w-0 flex-1 text-left">
+                                <div class="min-w-0">
+                                    <span class="block text-[11.5px] font-bold text-slate-900 dark:text-white leading-tight">🔭 ${t('session_title', { scope: scope.name })}</span>
+                                    ${session ? `<span class="block text-[10.5px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">${SSP.formatTimeHHMM(session.start)} → ${SSP.formatTimeHHMM(session.end)} · ~${session.estFrames}</span>` : ''}
+                                </div>
+                                <svg data-session-chevron class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${state.sessionOpenByTarget[target.id] ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                 </svg>
                             </button>
-                            <button data-copy-id="${copyIdToken}" class="px-2 py-0.5 rounded-lg ssp-subcard hover:border-sky-400/70 text-[10.5px] font-mono font-bold text-sky-600 dark:text-sky-300 transition active:scale-95 shrink-0">
+                            <button data-copy-id="${copyIdToken}" class="px-2.5 py-1 rounded-lg ssp-subcard hover:border-sky-400/70 text-[10.5px] font-mono font-bold text-sky-600 dark:text-sky-300 transition active:scale-95 shrink-0">
                                 📋 ${t('session_copy_id')}
                             </button>
                         </div>

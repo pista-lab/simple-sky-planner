@@ -1,5 +1,5 @@
 /* Simple Sky Planner — Lightweight Offline Service Worker */
-const CACHE_NAME = 'ssp-v4';
+const CACHE_NAME = 'ssp-v5';
 
 const APP_SHELL = [
     './',
